@@ -34,7 +34,9 @@ func check(cond: bool, msg: String) -> void:
 static func run_bot(level: LevelData, kind: String, seed_value := 7) -> TsurikawaSim:
 	var sim := TsurikawaSim.new(level, seed_value)
 	var dt := 1.0 / 60.0
-	var delay_frames := 12
+	var delay_frames := 24 if kind == "casual" else 12
+	var jitter := RandomNumberGenerator.new()
+	jitter.seed = seed_value + 99
 	var history: Array[Vector4] = []
 	var u := Vector2.ZERO
 	while not sim.finished:
@@ -48,6 +50,10 @@ static func run_bot(level: LevelData, kind: String, seed_value := 7) -> Tsurikaw
 			"medium":
 				target = -Vector2(1.8 * seen.x + 0.6 * seen.z, 1.8 * seen.y + 0.6 * seen.w)
 				sim.want_hold = sim.model.danger() > 0.6
+			"casual":
+				# a normal person: late, gentle, shaky hand, never uses the strap
+				target = -Vector2(1.0 * seen.x + 0.25 * seen.z, 1.0 * seen.y + 0.25 * seen.w)
+				target += Vector2(jitter.randf_range(-0.12, 0.12), jitter.randf_range(-0.12, 0.12))
 			"sloppy":
 				target = -Vector2(1.4 * seen.x + 0.4 * seen.z, 1.4 * seen.y + 0.4 * seen.w)
 			"idle":
@@ -65,6 +71,8 @@ func test_bots() -> void:
 		var good_stars := 0
 		var sloppy_cleared := 0
 		var medium_cleared := 0
+		var casual_cleared := 0
+		var casual_stars := 0
 		var idle_fell := 0
 		for s in 5:
 			var g := run_bot(TsurikawaLevels.get_level(n), "good", s)
@@ -72,29 +80,50 @@ func test_bots() -> void:
 			good_stars += g.stars()
 			sloppy_cleared += int(run_bot(TsurikawaLevels.get_level(n), "sloppy", s).cleared)
 			medium_cleared += int(run_bot(TsurikawaLevels.get_level(n), "medium", s).cleared)
+			var cb := run_bot(TsurikawaLevels.get_level(n), "casual", s)
+			casual_cleared += int(cb.cleared)
+			casual_stars += cb.stars()
 			idle_fell += int(not run_bot(TsurikawaLevels.get_level(n), "idle", s).cleared)
-		print("  Lv%d  good %d/5 (avg stars %.1f)  medium %d/5  sloppy %d/5  idle fell %d/5" % [
-			n, good_cleared, good_stars / 5.0, medium_cleared, sloppy_cleared, idle_fell])
+		print("  Lv%d  good %d/5 (avg stars %.1f)  medium %d/5  sloppy %d/5  casual %d/5 (stars %.1f)  idle fell %d/5" % [
+			n, good_cleared, good_stars / 5.0, medium_cleared, sloppy_cleared, casual_cleared, casual_stars / 5.0, idle_fell])
 		check(good_cleared == 5, "Lv%d must be clearable by a good player" % n)
+		check(medium_cleared == 5, "Lv%d must be clearable by an average player" % n)
+		if n <= 3:
+			check(casual_cleared >= 4, "Lv%d must be clearable by a casual player" % n)
+		if n <= 4:
+			check(sloppy_cleared >= 4, "Lv%d must be clearable by a sloppy player" % n)
 		check(idle_fell == 5, "Lv%d must not be clearable without playing" % n)
 
 
 # ------------------------------------------------------------------ unit
 
 func test_model() -> void:
+	# He has his own balance: a small lean with no push comes back upright by itself.
 	var m := BalanceModel.new(null)
 	m.S = 0.0
-	m.theta = Vector2(0.05, 0)
+	m.theta = Vector2(0.15, 0)
 	for i in 600:
 		m.step(1.0 / 60.0, Vector2.ZERO, Vector2.ZERO)
-	check(m.fallen, "an untouched lean must end in a fall")
+	check(not m.fallen and absf(m.theta.x) < 0.01, "a small lean recovers by itself (own balance)")
+	# ...but a strong steady push beats his legs if the player does nothing.
 	var m2 := BalanceModel.new(null)
-	m2.S = 0.0
 	for i in 600:
-		m2.step(1.0 / 60.0, Vector2.ZERO, Vector2.ZERO)
-	check(not m2.fallen and m2.theta.length() < 0.001, "perfect balance with no push stays upright")
+		m2.step(1.0 / 60.0, Vector2.ZERO, Vector2(2.5, 0))
+	check(m2.fallen, "a strong push without help makes him fall")
+	# ...and the player can save him from it.
 	var m3 := BalanceModel.new(null)
-	check(m3.theta.y == 0.0, "pitch disabled by default")
+	for i in 600:
+		m3.step(1.0 / 60.0, Vector2(-0.3, 0), Vector2(2.5, 0))
+	check(not m3.fallen, "a gentle tilt against the push saves him")
+	check(BalanceModel.new(null).theta.y == 0.0, "pitch disabled by default")
+	# Calm riding (sway + rail joints, no events) never needs the player.
+	for n in range(1, TsurikawaLevels.COUNT + 1):
+		var L := TsurikawaLevels.get_level(n)
+		L.events = []
+		var sim := TsurikawaSim.new(L, 3)
+		while not sim.finished:
+			sim.step(1.0 / 60.0, Vector2.ZERO)
+		check(sim.cleared, "Lv%d: without curves or bumps he stays up by himself" % n)
 
 
 func test_motion() -> void:

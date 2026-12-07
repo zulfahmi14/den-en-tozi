@@ -29,10 +29,10 @@ LV2_TITLE,Curves ahead,カーブにちゅうい
 LV3_TITLE,Over the Tama River,多摩川をわたる
 LV4_TITLE,Express!,急行に乗る
 LV5_TITLE,Morning rush hour,朝のラッシュアワー
-LV1_TIP,Tilt your phone left and right to keep him standing.,スマホを左右にかたむけて、立ちつづけよう。
+LV1_TIP,He keeps his own balance. Help him on curves and bumps by tilting your phone!,自分でバランスをとれるよ。カーブやゆれの時は、スマホをかたむけて助けてあげよう！
 LV2_TIP,"Watch the rails at the top. Hold the button to grab a strap, but it tires your arm.",上のレールを見てカーブにそなえよう。ボタンを長押しでつり革につかまれる（うでがつかれるよ）。
 LV3_TIP,Wind on the bridge and other passengers may bump you!,橋の上は風がつよい。ほかの乗客にもぶつかられるかも！
-LV4_TIP,"Now also tilt forward and back when the train speeds up or brakes.",加速とブレーキでは、前後にもかたむけよう。
+LV4_TIP,Now also tilt forward and back when the train speeds up or brakes.,加速とブレーキでは、前後にもかたむけよう。
 LV5_TIP,Everything at once. Watch out for the emergency brake!,ぜんぶ同時に！急ブレーキに気をつけて！
 INTRO_START,Start,スタート
 CALIB_TITLE,Hold your phone comfortably,スマホをらくな角度で持ってね

@@ -141,27 +141,28 @@ Si orang **menghadap ke depan kereta**. Di ujung atas layar terlihat **kaca depa
 - Karakter memiringkan badan memakai rotasi tulang pinggang/tulang belakang (atau rotasi seluruh model di sekitar titik kaki kalau model tidak punya rig).
 
 ### 2.4 Inti Gameplay: Model Keseimbangan
-Si pemain dimodelkan sebagai **pendulum terbalik** di sumbu kiri-kanan (roll), dan nanti juga maju-mundur (pitch) mulai Level 4.
+Si orang punya **keseimbangan sendiri**: kalau tidak ada tikungan atau guncangan, dia goyang sedikit lalu kembali tegak sendiri (dia tidak sedang mabuk 😄). Tapi kekuatan kakinya **terbatas**. Tikungan, senggolan, rem, atau kereta lewat bisa lebih kuat dari kakinya, dan saat itulah pemain membantu dengan memiringkan HP.
 
 ```
-θ   = sudut miring badan (0 = tegak)
-ω   = kecepatan sudut
-a_k = percepatan lateral kereta (goyangan, tikungan, sambungan rel)
+θ   = sudut miring badan (0 = tegak),  ω = kecepatan sudut
+a_k = dorongan kereta (goyangan, tikungan, sambungan rel, ...)
 u   = input pemain dari kemiringan HP (−1..1)
 
-α = G·sin(θ)            # gravitasi bikin makin miring (tidak stabil)
-  − D·ω                 # redaman (otot/lutut)
-  − K·u                 # koreksi pemain
+α = G·sin(θ)            # gravitasi: makin miring makin ditarik jatuh
+  − M·tanh(θ / W)       # KESEIMBANGAN SENDIRI: kaki menarik kembali tegak, maksimal sebesar M
+  − D·ω                 # redaman
+  + K·u                 # bantuan pemain
   + C·a_k               # dorongan kereta
-  + noise(t)·S          # goyangan kecil acak badan
+  + noise(t)·S          # goyangan kecil badan
 
-ω += α·dt ;  θ += ω·dt
-|θ| > θ_jatuh  →  JATUH (game over)
+|θ| > θ_jatuh  →  JATUH
 |θ| > 0.7·θ_jatuh → zona bahaya (vignette merah, detak jantung, getar lembut)
 ```
-Konstanta awal untuk tuning (dalam radian dan detik): `G=3.0, D=1.8, K=6.0, C=1.0, S=0.15, θ_jatuh=0.6 (~35°)`. Semua angka ini ada di `LevelData` supaya mudah diatur per level.
+Nilai awal: `G≈1.0–1.45, M≈1.6–1.8, W=0.12, D=2.6, K=6, θ_jatuh 45°→39°` (Lv1→Lv5), semuanya di `Levels.gd`.
 
-**Mengapa pakai model sendiri, bukan RigidBody?** Hasilnya deterministik, mudah di-tuning, bisa di-unit-test, dan tidak ada "ragdoll chaos" saat sedang bermain. Ragdoll atau animasi jatuh hanya dipakai **setelah** pemain gagal.
+**Mengapa pakai model sendiri, bukan RigidBody?** Hasilnya deterministik, mudah di-tuning, bisa di-unit-test, dan tidak ada "ragdoll chaos" saat sedang bermain. Animasi jatuh hanya dipakai **setelah** pemain gagal.
+
+**Test yang menjaga ini:** tanpa event (hanya goyangan biasa + sambungan rel), dia harus selalu selamat sendiri di semua level. Bot "santai" (reaksi 0,4 detik, tangan goyang, tidak pakai pegangan) harus bisa menang Lv1–3.
 
 ### 2.5 Input Sensor (TiltInput.gd)
 1. Baca `Input.get_gravity()` (Android/iOS). Untuk **portrait**, kiri-kanan (roll) = `atan2(g.x, −g.z)` dan maju-mundur (pitch, Level 4+) = `atan2(g.y, −g.z)`. Sumbunya akan diverifikasi di HP asli.
@@ -381,8 +382,8 @@ Agar Claude bisa build, test, dan export sendiri:
 - Test memakai runner sendiri (`tests/run_tests.gd`), bukan addon GUT, supaya tidak ada dependensi tambahan.
 - Bintang ke-3 = "tidak pernah masuk zona bahaya" (lebih jelas untuk pemain).
 
-**Hasil bot (5 seed per level):**
-pemain bagus menang di semua level; pemain sedang menang Lv1–4 dan 4/5 di Lv5; pemain asal-asalan hanya menang Lv1–2; pemain diam selalu jatuh.
+**Hasil bot (5 seed per level), setelah revisi "punya keseimbangan sendiri":**
+pemain bagus, sedang, dan asal-asalan menang di semua level; pemain santai (reaksi lambat + tangan goyang + tanpa pegangan) menang 5/5 di Lv1–4 dan 2/5 di Lv5; pemain diam selalu jatuh (harus ikut membantu di tikungan).
 
 **Perlu dicek di HP asli:**
 1. Arah tilt: kalau miring kanan malah membuat badan ke kiri, aktifkan **Settings → Invert left/right** (lalu kabari supaya default-nya diganti).

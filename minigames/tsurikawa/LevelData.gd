@@ -17,7 +17,9 @@ enum Ev { CURVE, PUSH, BRAKE, EXPRESS, EMERGENCY, WIND }
 # --- balance model
 @export var fall_angle_deg := 40.0
 @export var gravity := 1.4  # G: how unstable standing is
-@export var damping := 1.8  # D
+@export var damping := 2.6  # D
+@export var balance_strength := 1.6  # M: his own balance (legs). Bigger = more forgiving
+@export var balance_width := 0.12  # W: lean (rad) at which his legs push back at full strength
 @export var control := 6.0  # K: strength of the player's correction
 @export var push_gain := 1.0  # C
 @export var body_sway := 0.12  # S: small random sway of the body
