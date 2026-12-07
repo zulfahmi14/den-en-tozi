@@ -1,0 +1,87 @@
+keys,en,ja
+APP_TITLE,den-en-tozi,でんえんとじ
+APP_SUBTITLE,Train mini games,電車ミニゲーム集
+LOGIN_LANGUAGE,Language,言語
+LOGIN_NAME,Your name,なまえ
+LOGIN_NAME_HINT,Up to 12 letters,12文字まで
+LOGIN_AVATAR,Your look,すがた
+LOGIN_BOARD,Board the train,乗車する
+LOGIN_GUEST,Guest,ゲスト
+HUB_GREETING,"Good morning, %s!",おはようございます、%sさん！
+HUB_PICK,Pick a game box,ゲームをえらんでね
+HUB_SETTINGS,Settings,設定
+STARS_FMT,★ %d / %d,★ %d / %d
+GAME_TSURIKAWA,Tsurikawa!,つり革！
+GAME_TSURIKAWA_DESC,Keep your balance on a swaying train,ゆれる電車でバランスをたもて
+GAME_LOCKED,???,？？？
+COMING_SOON,Coming soon,近日公開
+BACK,Back,もどる
+LEVEL_SELECT_TITLE,Tsurikawa! - Choose a ride,つり革！ - 乗る区間をえらぶ
+LEVEL_FMT,Lv.%d,Lv.%d
+LEVEL_LOCKED,Clear the previous ride first,前の区間をクリアしよう
+TRAIN_LOCAL,Local,各駅停車
+TRAIN_EXPRESS,Express,急行
+TRAIN_SEMI_EXPRESS,Semi Express,準急
+DIFFICULTY,Difficulty,むずかしさ
+SEC_FMT,%d sec,%d秒
+LV1_TITLE,First day of work,はじめての出勤
+LV2_TITLE,Curves ahead,カーブにちゅうい
+LV3_TITLE,Over the Tama River,多摩川をわたる
+LV4_TITLE,Express!,急行に乗る
+LV5_TITLE,Morning rush hour,朝のラッシュアワー
+LV1_TIP,He keeps his own balance. Help him on curves and bumps by tilting your phone!,自分でバランスをとれるよ。カーブやゆれの時は、スマホをかたむけて助けてあげよう！
+LV2_TIP,"Watch the rails at the top. Hold the button to grab a strap, but it tires your arm.",上のレールを見てカーブにそなえよう。ボタンを長押しでつり革につかまれる（うでがつかれるよ）。
+LV3_TIP,Wind on the bridge and other passengers may bump you!,橋の上は風がつよい。ほかの乗客にもぶつかられるかも！
+LV4_TIP,Now also tilt forward and back when the train speeds up or brakes.,加速とブレーキでは、前後にもかたむけよう。
+LV5_TIP,Everything at once. Watch out for the emergency brake!,ぜんぶ同時に！急ブレーキに気をつけて！
+INTRO_START,Start,スタート
+CALIB_TITLE,Hold your phone comfortably,スマホをらくな角度で持ってね
+CALIB_DESC,Calibrating...,調整中…
+DEPART,Departure!,出発進行！
+LED_NEXT,Next: %s,次は %s
+LED_FOR,For %s,%s 行
+LED_CURVE_L,Curve left,左カーブ
+LED_CURVE_R,Curve right,右カーブ
+LED_BRAKE,Braking,ブレーキ
+LED_EXPRESS,Passing train,通過列車
+LED_EMERGENCY,EMERGENCY STOP,緊急停止
+LED_ARRIVING,Arriving at %s,まもなく %s
+HOLD,HOLD STRAP,つかまる
+HUD_BALANCE,Balance,バランス
+HUD_STAMINA,Arm,うで
+HINT_KEYBOARD,A / D to lean (W / S forward-back),A / D でかたむける（W / S で前後）
+HINT_TOUCH,Drag left / right to lean,左右にドラッグしてかたむける
+HINT_TILT,Tilt your phone!,スマホをかたむけて！
+HINT_TRACK,The rails show the next curve,レールで次のカーブがわかるよ
+PAUSE,Paused,一時停止
+RESUME,Resume,つづける
+RETRY,Retry,もう一回
+RECALIBRATE,Recalibrate,角度をリセット
+QUIT,Quit,やめる
+RESULT_CLEAR,Arrived!,到着！
+RESULT_FAIL,You fell...,たおれた…
+RESULT_SORRY,Sorry!,すみません！
+RESULT_STABILITY,Stability %d%%,安定度 %d%%
+RESULT_NEW_BEST,New best!,ベスト更新！
+RESULT_NEXT,Next ride,次の区間へ
+RESULT_LEVELS,Rides,区間えらび
+STAR1_DESC,Arrive without falling,たおれずに到着
+STAR2_DESC,Stability 70% or more,安定度70%以上
+STAR3_DESC,Never in the danger zone,ピンチゾーンに一度も入らない
+SETTINGS_TITLE,Settings,設定
+SET_LANGUAGE,Language,言語
+SET_SENSITIVITY,Tilt sensitivity,かたむき感度
+SET_INVERT,Invert left / right,左右を反転
+SET_HAPTICS,Vibration,バイブ
+HAPTICS_OFF,Off,オフ
+HAPTICS_SOFT,Soft,やさしい
+HAPTICS_NORMAL,Normal,ふつう
+HAPTICS_TEST,Try,ためす
+SET_MUSIC,Music,音楽
+SET_SFX,Sound effects,効果音
+SET_PROFILE,Change profile,プロフィール変更
+SET_CREDITS,Credits,クレジット
+SET_RESET,Reset all progress,データをリセット
+SET_RESET_CONFIRM,Tap again to reset,もう一度タップでリセット
+CREDITS_TITLE,Credits,クレジット
+SET_ON,On,オン
