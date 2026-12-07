@@ -17,6 +17,7 @@ func _initialize() -> void:
 	test_haptics()
 	test_track_preview_matches_events()
 	test_kakekomi()
+	test_scripts_parse()
 	print("\n%d checks, %d failures" % [checks, failures])
 	quit(1 if failures > 0 else 0)
 
@@ -106,6 +107,23 @@ static func run_kk(level: KakekomiLevel, kind: String, seed_value := 1) -> Kakek
 		bot.act(sim, dt)
 		sim.step(dt)
 	return sim
+
+
+## Every script of the game must parse (scenes load some of them only at run time).
+func test_scripts_parse() -> void:
+	var dirs := ["res://"]
+	var n := 0
+	while not dirs.is_empty():
+		var d: String = dirs.pop_back()
+		for sub in DirAccess.get_directories_at(d):
+			if not sub.begins_with(".") and sub != "tests" and sub != "addons":
+				dirs.append(d.path_join(sub))
+		for f in DirAccess.get_files_at(d):
+			if f.ends_with(".gd"):
+				var sc := load(d.path_join(f)) as GDScript
+				check(sc != null and sc.can_instantiate(), "script parses: %s" % d.path_join(f))
+				n += 1
+	check(n > 20, "found the project scripts (%d)" % n)
 
 
 func test_kakekomi() -> void:

@@ -7,6 +7,7 @@ Kumpulan mini games bertema kereta, terinspirasi dari perjalanan harian naik ker
 - Aset: open source (font OFL); model 3D, ikon, dan **semua suara dibuat sendiri** (lihat `assets/LICENSES.md`)
 
 Rencana lengkap ada di [`docs/PLAN.md`](docs/PLAN.md) dan [`docs/PLAN_KAKEKOMI.md`](docs/PLAN_KAKEKOMI.md).
+Standar aset untuk semua game (skala, warna, material, iklan, properti stasiun): [`docs/ASSET_GUIDE.md`](docs/ASSET_GUIDE.md), kodenya di `shared/art/`.
 
 ## Mini games
 | # | Nama | Status |
@@ -57,14 +58,17 @@ minigames/tsurikawa/
              Levels.gd (5 level), BalanceModel (fisika), TrainMotion (goyangan kereta),
              TsurikawaSim (aturan 1 perjalanan), TrackView (view rel di depan),
              TrainWorld (interior kereta 3D), TsurikawaGame (HUD & alur), LevelSelect
+shared/art/  standar aset bersama (docs/ASSET_GUIDE.md): ArtStyle (warna, ukuran, material),
+             StationProps (mesin tiket, loker, iklan backlit, jam, papan, bangku...),
+             Passenger (orang 3D bersendi), MeshKit
 minigames/tsurikawa/art/
-             Passenger (orang 3D bersendi), TrackPath (rute rel 3D dari kurva level),
-             Scenery (rel, stasiun, gedung, rumah, sungai, tiang listrik), MeshKit
+             TrackPath (rute rel 3D dari kurva level),
+             Scenery (rel, stasiun, gedung, rumah, sungai, tiang listrik)
 minigames/kakekomi/
              KakekomiLevels (5 stasiun), KakekomiSim (aturan: lari, stamina, tabrakan, gerbang,
              pintu), KakekomiBot (pemain komputer untuk tes), KakekomiStation (stasiun 3D),
              KakekomiWorld (orang, kamera), KakekomiGame (HUD, kontrol satu jempol), LevelSelect
 translations/strings.csv   semua teks en + ja
 tests/       run_tests.gd, smoke.gd, kk_tune.gd (tabel tuning Kakekomi)
-tools/       gen_audio.py, gen_textures.py (iklan, kain kursi, fasad gedung, dll.)
+tools/       gen_audio.py, gen_textures.py (iklan, peta jalur, dinding, plafon, kain kursi, fasad, dll.)
 ```

@@ -237,6 +237,406 @@ def travel_poster(name, bg, fg, big, small):
     save(img, name)
 
 
+# ================================================================== shared station kit
+# Used by every game through shared/art/StationProps.gd. See docs/ASSET_GUIDE.md §5.
+
+def lerp_c(a, b, k):
+    return tuple(int(a[i] + (b[i] - a[i]) * k) for i in range(3))
+
+
+def gradient(size, top, bottom, horizontal=False):
+    w, h = size
+    img = Image.new("RGB", size, top)
+    d = ImageDraw.Draw(img)
+    n = w if horizontal else h
+    for i in range(n):
+        c = lerp_c(top, bottom, i / max(1, n - 1))
+        if horizontal:
+            d.line([(i, 0), (i, h)], fill=c)
+        else:
+            d.line([(0, i), (w, i)], fill=c)
+    return img
+
+
+def logo_mark(d, cx, cy, r, bg, fg, letter):
+    d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=bg)
+    centered(d, (cx - r, cy - r, cx + r, cy + r), letter, font(int(r * 1.2)), fg)
+
+
+def fake_qr(d, x, y, cell, seed):
+    r = random.Random(seed)
+    n = 9
+    d.rectangle([x - cell, y - cell, x + (n + 1) * cell, y + (n + 1) * cell], fill=(255, 255, 255))
+    for i in range(n):
+        for j in range(n):
+            if r.random() < 0.45:
+                d.rectangle([x + i * cell, y + j * cell, x + (i + 1) * cell - 1, y + (j + 1) * cell - 1], fill=(20, 20, 20))
+    for (ox, oy) in [(0, 0), (n - 3, 0), (0, n - 3)]:
+        d.rectangle([x + ox * cell, y + oy * cell, x + (ox + 3) * cell - 1, y + (oy + 3) * cell - 1], fill=(20, 20, 20))
+        d.rectangle([x + (ox + 1) * cell, y + (oy + 1) * cell, x + (ox + 2) * cell - 1, y + (oy + 2) * cell - 1], fill=(255, 255, 255))
+
+
+def price_burst(d, cx, cy, r, fill, text, fg):
+    import math
+    pts = []
+    for i in range(24):
+        a = math.pi * 2 * i / 24
+        rr = r if i % 2 == 0 else r * 0.8
+        pts.append((cx + math.cos(a) * rr, cy + math.sin(a) * rr))
+    d.polygon(pts, fill=fill)
+    centered(d, (cx - r, cy - r, cx + r, cy + r), text, font(int(r * 0.5)), fg)
+
+
+def lightbox_ads():
+    """Big backlit ads (1.6 x 0.8 m on the wall). 512x256. Fictional brands only."""
+    W, H = 512, 256
+    # 1. smartphone
+    img = gradient((W, H), (18, 24, 48), (70, 40, 120), horizontal=True)
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle([330, 30, 420, 226], radius=16, fill=(30, 30, 36), outline=(200, 200, 210), width=3)
+    d.rounded_rectangle([338, 44, 412, 212], radius=10, fill=(90, 160, 255))
+    for i in range(5):
+        d.ellipse([350 + i * 3, 70 + i * 22, 400 - i * 3, 110 + i * 22], outline=(200, 230, 255), width=2)
+    centered(d, (24, 40, 320, 120), "NAMI 9", font(64), (255, 255, 255))
+    centered(d, (24, 120, 320, 165), "夜景が、主役になる。", font(26, False), (220, 220, 255))
+    centered(d, (24, 175, 320, 215), "Night mode, reinvented.", font(20, False), (170, 170, 210))
+    logo_mark(d, 470, 216, 22, (255, 255, 255), (40, 30, 90), "N")
+    save(img, "adl_phone.png")
+
+    # 2. soda
+    img = gradient((W, H), (120, 210, 245), (230, 250, 255))
+    d = ImageDraw.Draw(img)
+    for k in range(40):
+        x, y, r = rnd.randint(0, W), rnd.randint(0, H), rnd.randint(3, 10)
+        d.ellipse([x - r, y - r, x + r, y + r], outline=(255, 255, 255), width=2)
+    # bottle
+    d.rounded_rectangle([60, 70, 130, 236], radius=22, fill=(40, 170, 120))
+    d.rectangle([82, 40, 108, 74], fill=(40, 170, 120))
+    d.rectangle([80, 30, 110, 44], fill=(250, 250, 250))
+    d.rectangle([60, 130, 130, 180], fill=(255, 255, 255))
+    centered(d, (60, 130, 130, 180), "KUMO", font(20), (30, 120, 90))
+    centered(d, (160, 40, 500, 130), "くもソーダ", font(60), (20, 80, 140))
+    centered(d, (160, 130, 500, 175), "しゅわっと、雲の上。", font(26, False), (30, 90, 150))
+    price_burst(d, 450, 205, 40, (255, 90, 90), "¥140", (255, 255, 255))
+    save(img, "adl_soda.png")
+
+    # 3. museum
+    img = Image.new("RGB", (W, H), (238, 226, 200))
+    d = ImageDraw.Draw(img)
+    d.rectangle([0, 0, W, 40], fill=(60, 50, 40))
+    centered(d, (0, 0, W, 40), "TAMA NATURAL HISTORY MUSEUM", font(18, False), (238, 226, 200))
+    # dinosaur silhouette
+    dino = [(40, 220), (70, 150), (120, 120), (190, 125), (240, 90), (262, 60), (290, 58), (300, 72), (280, 84),
+            (262, 110), (250, 150), (270, 220), (245, 220), (228, 170), (160, 175), (150, 220), (126, 220), (120, 175), (80, 190)]
+    d.polygon(dino, fill=(90, 70, 50))
+    centered(d, (300, 60, 506, 140), "恐竜展", font(64), (140, 40, 30))
+    centered(d, (300, 140, 506, 180), "DINOSAUR EXPO", font(22), (90, 70, 50))
+    centered(d, (300, 180, 506, 220), "7.20 → 9.1", font(26, False), (60, 50, 40))
+    save(img, "adl_museum.png")
+
+    # 4. island trip
+    img = gradient((W, H), (255, 200, 120), (255, 120, 90))
+    d = ImageDraw.Draw(img)
+    d.ellipse([340, 50, 460, 170], fill=(255, 240, 200))
+    d.rectangle([0, 160, W, H], fill=(40, 120, 180))
+    for i in range(8):
+        d.line([(0, 172 + i * 11), (W, 172 + i * 11)], fill=(70, 150, 205), width=2)
+    d.polygon([(250, 160), (330, 110), (420, 160)], fill=(50, 90, 70))
+    d.polygon([(380, 160), (450, 125), (512, 160)], fill=(40, 80, 60))
+    centered(d, (16, 30, 330, 110), "瀬戸の島へ", font(56), (255, 255, 255))
+    centered(d, (16, 106, 330, 146), "ISLAND HOPPING  2泊3日", font(22), (255, 250, 235))
+    centered(d, (16, 190, 300, 236), "¥29,800〜", font(34), (255, 255, 255))
+    save(img, "adl_island.png")
+
+    # 5. cram school
+    img = Image.new("RGB", (W, H), (255, 255, 255))
+    d = ImageDraw.Draw(img)
+    d.rectangle([0, 0, 170, H], fill=(230, 60, 60))
+    centered(d, (0, 30, 170, 130), "合格", font(64), (255, 255, 255))
+    centered(d, (0, 140, 170, 200), "PASS!", font(30), (255, 230, 120))
+    # pencil
+    d.polygon([(200, 200), (430, 60), (450, 92), (220, 232)], fill=(245, 196, 40))
+    d.polygon([(200, 200), (220, 232), (186, 236)], fill=(240, 210, 170))
+    centered(d, (200, 110, 500, 170), "ひかり塾", font(52), (30, 40, 60))
+    centered(d, (240, 190, 500, 230), "春期講習 受付中", font(24, False), (230, 60, 60))
+    fake_qr(d, 440, 24, 4, 5)
+    save(img, "adl_juku.png")
+
+    # 6. bakery
+    img = Image.new("RGB", (W, H), (250, 238, 216))
+    d = ImageDraw.Draw(img)
+    for i in range(0, W, 32):
+        d.rectangle([i, 0, i + 15, 26], fill=(196, 90, 60))
+    for k, (x, y) in enumerate([(70, 150), (150, 170), (110, 110)]):
+        d.ellipse([x - 52, y - 34, x + 52, y + 34], fill=(196, 130, 60))
+        for j in range(3):
+            d.arc([x - 40 + j * 22, y - 22, x - 10 + j * 22, y + 18], 200, 340, fill=(240, 200, 140), width=4)
+    centered(d, (220, 50, 500, 130), "朝やきパン", font(52), (120, 60, 30))
+    centered(d, (220, 130, 500, 170), "BAKERY ASAYAKI  駅ナカ 7:00〜", font(18, False), (120, 60, 30))
+    price_burst(d, 440, 205, 36, (196, 90, 60), "NEW", (255, 255, 255))
+    save(img, "adl_bakery.png")
+
+    # 7. mobile game
+    img = gradient((W, H), (30, 20, 60), (10, 10, 20))
+    d = ImageDraw.Draw(img)
+    for k in range(70):
+        x, y = rnd.randint(0, W), rnd.randint(0, H)
+        d.point((x, y), fill=(255, 255, 255))
+    for i in range(6):
+        for j in range(6):
+            if (i + j) % 2 == 0:
+                d.rectangle([340 + i * 20, 60 + j * 20, 358 + i * 20, 78 + j * 20], fill=(255, 90, 160))
+            else:
+                d.rectangle([340 + i * 20, 60 + j * 20, 358 + i * 20, 78 + j * 20], fill=(90, 220, 255))
+    centered(d, (20, 40, 330, 120), "PIXEL TRAIN", font(48), (255, 230, 90))
+    centered(d, (20, 120, 330, 160), "ドット鉄道 配信中！", font(26, False), (255, 255, 255))
+    centered(d, (20, 175, 330, 215), "★ 4.8  100万DL", font(22, False), (200, 200, 255))
+    save(img, "adl_game.png")
+
+    # 8. real estate (wide, photographic look)
+    img = gradient((W, H), (150, 200, 240), (230, 240, 250))
+    d = ImageDraw.Draw(img)
+    d.rectangle([0, 190, W, H], fill=(120, 170, 100))
+    for k, x in enumerate([40, 120, 200]):
+        hh = 90 + k * 25
+        d.rectangle([x, 190 - hh, x + 70, 190], fill=(236, 232, 224))
+        for r_ in range(0, hh - 20, 18):
+            for c_ in range(3):
+                d.rectangle([x + 8 + c_ * 21, 190 - hh + 10 + r_, x + 22 + c_ * 21, 190 - hh + 20 + r_], fill=(110, 150, 190))
+    centered(d, (280, 40, 506, 110), "グリーン丘", font(48), (20, 90, 50))
+    centered(d, (280, 110, 506, 150), "駅徒歩5分 3LDK", font(24, False), (30, 60, 40))
+    centered(d, (280, 160, 506, 200), "モデルルーム公開中", font(20, False), (30, 60, 40))
+    logo_mark(d, 480, 226, 18, (20, 90, 50), (255, 255, 255), "G")
+    save(img, "adl_homes.png")
+
+
+def wall_tile():
+    """Glazed wall tiles, 0.30 x 0.15 m in a running bond. 256 px = 1.2 m."""
+    W = 256
+    img = Image.new("RGB", (W, W), (196, 196, 190))
+    d = ImageDraw.Draw(img)
+    r = random.Random(31)
+    tw, th = 64, 32
+    for row in range(W // th):
+        off = (tw // 2) if row % 2 else 0
+        for col in range(-1, W // tw + 1):
+            x0 = col * tw + off
+            y0 = row * th
+            base = 236 + r.randint(-6, 4)
+            c = (base, base - 1, base - 6)
+            d.rectangle([x0 + 1, y0 + 1, x0 + tw - 2, y0 + th - 2], fill=c)
+            d.line([(x0 + 3, y0 + 3), (x0 + tw - 8, y0 + 3)], fill=(250, 250, 246))  # glaze highlight
+    img = noise_overlay(img, 3, 32)
+    save(img, "wall_tile.png")
+
+
+def wall_panel():
+    """Enamel steel panels on the lower wall: seams every 0.6 m, screws. 256 px = 1.2 m."""
+    W = 256
+    img = Image.new("RGB", (W, W), (226, 226, 222))
+    img = noise_overlay(img, 4, 33)
+    d = ImageDraw.Draw(img)
+    for x in [0, 128]:
+        d.line([(x, 0), (x, W)], fill=(150, 152, 154), width=3)
+        d.line([(x + 3, 0), (x + 3, W)], fill=(246, 246, 244), width=1)
+        for y in [16, 112, 144, 240]:
+            for sx in [x + 10, x + 118]:
+                d.ellipse([sx - 3, y - 3, sx + 3, y + 3], fill=(170, 172, 174))
+    # a faint scuff band near the floor (shoes and bags)
+    for k in range(120):
+        x, y = rnd.randint(0, W), rnd.randint(200, 250)
+        d.line([(x, y), (x + rnd.randint(4, 18), y + rnd.randint(-2, 2))], fill=(204, 204, 200))
+    save(img, "wall_panel.png")
+
+
+def ceiling_panel():
+    """Perforated acoustic ceiling panels 0.6 m with T-bar grid. 128 px = 1.2 m."""
+    W = 128
+    img = Image.new("RGB", (W, W), (232, 233, 234))
+    d = ImageDraw.Draw(img)
+    for y in range(4, W, 6):
+        for x in range(4, W, 6):
+            if (x % 64) > 4 and (y % 64) > 4:
+                d.point((x, y), fill=(196, 198, 200))
+    for i in [0, 64]:
+        d.line([(i, 0), (i, W)], fill=(208, 210, 212), width=2)
+        d.line([(0, i), (W, i)], fill=(208, 210, 212), width=2)
+    save(img, "ceiling_panel.png")
+
+
+ROUTE = [("渋谷", "Shibuya"), ("池尻大橋", "Ikejiri-Ohashi"), ("三軒茶屋", "Sangen-jaya"), ("駒沢大学", "Komazawa-daigaku"),
+         ("桜新町", "Sakura-shinmachi"), ("用賀", "Yoga"), ("二子玉川", "Futako-tamagawa"), ("溝の口", "Mizonokuchi"),
+         ("鷺沼", "Saginuma"), ("青葉台", "Aobadai"), ("長津田", "Nagatsuta"), ("中央林間", "Chuo-Rinkan")]
+
+
+def route_map():
+    """Line map for the wall (2.0 x 1.0 m). Our own fictional line style: green, numbered dots."""
+    W, H = 512, 256
+    img = Image.new("RGB", (W, H), (250, 250, 246))
+    d = ImageDraw.Draw(img)
+    d.rectangle([0, 0, W, 34], fill=(27, 154, 90))
+    centered(d, (0, 0, W, 34), "でんえん線 路線図  Den-en Line Route Map", font(18), (255, 255, 255))
+    y = 140
+    d.line([(30, y), (W - 30, y)], fill=(27, 154, 90), width=10)
+    n = len(ROUTE)
+    for i, (ja, en) in enumerate(ROUTE):
+        x = 30 + i * (W - 60) / (n - 1)
+        d.ellipse([x - 10, y - 10, x + 10, y + 10], fill=(255, 255, 255), outline=(27, 154, 90), width=4)
+        centered(d, (x - 10, y - 10, x + 10, y + 10), str(i + 1), font(10), (27, 154, 90))
+        # names alternate above/below so they fit
+        f_ja = font(13)
+        f_en = font(9, False)
+        if i % 2 == 0:
+            centered(d, (x - 40, y - 52, x + 40, y - 32), ja, f_ja, (31, 41, 51))
+            centered(d, (x - 40, y - 32, x + 40, y - 18), en, f_en, (95, 107, 118))
+        else:
+            centered(d, (x - 40, y + 16, x + 40, y + 36), ja, f_ja, (31, 41, 51))
+            centered(d, (x - 40, y + 36, x + 40, y + 50), en, f_en, (95, 107, 118))
+    # legend
+    d.rectangle([30, 214, 50, 226], fill=(255, 166, 48))
+    d.text((56, 210), "急行 Express", font=font(14, False), fill=(31, 41, 51))
+    d.rectangle([200, 214, 220, 226], fill=(93, 200, 140))
+    d.text((226, 210), "各停 Local", font=font(14, False), fill=(31, 41, 51))
+    d.text((380, 210), "現在地 You are here ●", font=font(12, False), fill=(217, 74, 74))
+    save(img, "route_map.png")
+
+
+def timetable():
+    """Departure timetable (0.6 x 0.9 m on a pillar)."""
+    W, H = 256, 384
+    img = Image.new("RGB", (W, H), (255, 255, 255))
+    d = ImageDraw.Draw(img)
+    d.rectangle([0, 0, W, 44], fill=(27, 154, 90))
+    centered(d, (0, 0, W, 44), "時刻表  Timetable", font(22), (255, 255, 255))
+    r = random.Random(7)
+    y = 52
+    for hour in range(6, 23):
+        if y > H - 20:
+            break
+        d.rectangle([0, y, 34, y + 18], fill=(230, 236, 232))
+        centered(d, (0, y, 34, y + 18), str(hour), font(14), (31, 41, 51))
+        x = 40
+        m = r.randint(0, 5)
+        while m < 60 and x < W - 20:
+            exp = r.random() < 0.3
+            d.text((x, y + 1), "%02d" % m, font=font(13, exp), fill=(217, 74, 74) if exp else (31, 41, 51))
+            x += 24
+            m += r.randint(4, 9)
+        d.line([(0, y + 19), (W, y + 19)], fill=(220, 224, 222))
+        y += 20
+    save(img, "timetable.png")
+
+
+def ticket_machine():
+    """Front of a ticket machine (0.7 x 1.4 m)."""
+    W, H = 128, 256
+    img = Image.new("RGB", (W, H), (214, 220, 226))
+    d = ImageDraw.Draw(img)
+    d.rectangle([0, 0, W, 30], fill=(27, 154, 90))
+    centered(d, (0, 0, W, 30), "きっぷ IC", font(14), (255, 255, 255))
+    d.rounded_rectangle([14, 44, 114, 140], radius=6, fill=(30, 40, 50))
+    d.rounded_rectangle([20, 50, 108, 134], radius=4, fill=(90, 170, 230))
+    for i in range(3):
+        for j in range(2):
+            d.rounded_rectangle([26 + j * 42, 58 + i * 25, 62 + j * 42, 78 + i * 25], radius=3, fill=(240, 248, 255))
+    d.rectangle([18, 156, 54, 166], fill=(40, 44, 50))      # coin slot
+    d.rectangle([70, 156, 110, 166], fill=(40, 44, 50))     # note slot
+    d.rectangle([18, 180, 110, 192], fill=(40, 44, 50))     # card slot
+    d.rounded_rectangle([30, 206, 98, 240], radius=4, fill=(60, 66, 74))  # tray
+    d.rectangle([0, H - 6, W, H], fill=(120, 126, 132))
+    save(img, "ticket_machine.png")
+
+
+def fare_chart():
+    """Fare chart above the ticket machines (2.4 x 0.8 m)."""
+    W, H = 512, 170
+    img = Image.new("RGB", (W, H), (250, 250, 246))
+    d = ImageDraw.Draw(img)
+    d.text((10, 6), "運賃表  Fares (IC)", font=font(16), fill=(31, 41, 51))
+    y = 92
+    d.line([(20, y), (W - 20, y)], fill=(27, 154, 90), width=6)
+    n = len(ROUTE)
+    for i, (ja, en) in enumerate(ROUTE):
+        x = 20 + i * (W - 40) / (n - 1)
+        d.ellipse([x - 6, y - 6, x + 6, y + 6], fill=(255, 255, 255), outline=(27, 154, 90), width=3)
+        ny = y - 40 if i % 2 == 0 else y - 62
+        centered(d, (x - 34, ny, x + 34, ny + 20), ja, font(12), (31, 41, 51))
+        if i % 2:
+            d.line([(x, ny + 20), (x, y - 8)], fill=(190, 196, 200), width=1)
+        centered(d, (x - 30, y + 12, x + 30, y + 30), "%d" % (140 + abs(i - 4) * 30), font(12), (217, 74, 74))
+    save(img, "fare_chart.png")
+
+
+def lockers():
+    """Coin lockers (1.8 x 1.8 m block): 4 columns x 4 rows of doors with numbers and keys."""
+    W = 256
+    img = Image.new("RGB", (W, W), (90, 120, 160))
+    d = ImageDraw.Draw(img)
+    n = 1
+    for row in range(4):
+        for col in range(4):
+            x0, y0 = col * 64, row * 64
+            d.rectangle([x0 + 2, y0 + 2, x0 + 61, y0 + 61], fill=(120, 156, 200), outline=(70, 96, 130), width=2)
+            d.text((x0 + 8, y0 + 6), "%d" % n, font=font(12), fill=(255, 255, 255))
+            d.rectangle([x0 + 44, y0 + 26, x0 + 54, y0 + 40], fill=(220, 220, 220))
+            d.rectangle([x0 + 47, y0 + 29, x0 + 51, y0 + 37], fill=(250, 140, 40) if n % 5 else (90, 90, 90))
+            n += 1
+    save(img, "lockers.png")
+
+
+def vending_front():
+    """Drinks vending machine front (0.9 x 1.8 m): three rows of fictional drinks + coin panel."""
+    W, H = 128, 256
+    img = Image.new("RGB", (W, H), (240, 244, 248))
+    d = ImageDraw.Draw(img)
+    colors = [(217, 74, 74), (40, 120, 200), (40, 170, 120), (242, 194, 48), (120, 70, 40), (250, 250, 250)]
+    for row in range(3):
+        y0 = 12 + row * 44
+        d.rectangle([6, y0, W - 6, y0 + 40], fill=(220, 232, 244))
+        for k in range(5):
+            x = 12 + k * 22
+            c = colors[(row * 5 + k) % len(colors)]
+            d.rounded_rectangle([x, y0 + 4, x + 14, y0 + 28], radius=4, fill=c)
+            d.rectangle([x, y0 + 30, x + 14, y0 + 36], fill=(40, 40, 40))
+            d.text((x - 1, y0 + 29), "120", font=font(7, False), fill=(255, 255, 255))
+            d.ellipse([x + 4, y0 + 37, x + 10, y0 + 40], fill=(90, 220, 120))
+    d.rectangle([6, 150, W - 6, 170], fill=(27, 154, 90))
+    centered(d, (6, 150, W - 6, 170), "つめた〜い COLD", font(10), (255, 255, 255))
+    d.rectangle([84, 180, 116, 230], fill=(60, 64, 70))
+    d.rectangle([90, 186, 110, 194], fill=(20, 20, 20))
+    d.rectangle([16, 214, 76, 244], fill=(40, 44, 50))
+    save(img, "vending_front.png")
+
+
+def shop_front():
+    """Ground floor shop front (6 x 3 m): fictional convenience store and a cafe, side by side."""
+    W, H = 512, 256
+    img = Image.new("RGB", (W, H), (230, 230, 226))
+    d = ImageDraw.Draw(img)
+    # convenience store
+    d.rectangle([0, 0, 255, 50], fill=(255, 255, 255))
+    d.rectangle([0, 50, 255, 62], fill=(27, 154, 90))
+    d.rectangle([0, 62, 255, 70], fill=(242, 194, 48))
+    centered(d, (0, 0, 255, 50), "TOZI MART", font(34), (27, 154, 90))
+    d.rectangle([10, 80, 245, 250], fill=(200, 226, 240))
+    for k in range(4):
+        d.rectangle([18, 96 + k * 36, 237, 100 + k * 36], fill=(150, 160, 170))
+        for j in range(12):
+            d.rectangle([20 + j * 18, 80 + k * 36, 32 + j * 18, 95 + k * 36], fill=rnd.choice([(217, 74, 74), (40, 120, 200), (242, 194, 48), (250, 250, 250)]))
+    d.rectangle([100, 120, 160, 250], fill=(170, 200, 220), outline=(120, 130, 140), width=3)
+    # cafe
+    for i in range(256, W, 24):
+        d.rectangle([i, 40, i + 11, 70], fill=(140, 60, 40))
+    d.rectangle([256, 0, W, 40], fill=(60, 40, 30))
+    centered(d, (256, 0, W, 40), "Cafe Komorebi", font(26), (250, 236, 210))
+    d.rectangle([266, 80, 502, 250], fill=(255, 220, 160))
+    for k in range(3):
+        d.rectangle([276 + k * 76, 150, 330 + k * 76, 156], fill=(120, 80, 50))
+        d.ellipse([288 + k * 76, 120, 318 + k * 76, 150], fill=(60, 40, 30))
+    d.line([(256, 0), (256, H)], fill=(120, 120, 120), width=4)
+    save(img, "shop_front.png")
+
+
 def main():
     for a in ADS:
         ad(*a)
@@ -258,6 +658,18 @@ def main():
     manners_poster()
     travel_poster("poster_mountain.png", (60, 120, 170), (255, 255, 255), "夏の高原", "Highlands  特急で2時間")
     travel_poster("poster_festival.png", (230, 120, 40), (255, 250, 230), "花火大会", "Fireworks  8/24  多摩川")
+    # shared station kit (docs/ASSET_GUIDE.md)
+    lightbox_ads()
+    wall_tile()
+    wall_panel()
+    ceiling_panel()
+    route_map()
+    timetable()
+    ticket_machine()
+    fare_chart()
+    lockers()
+    vending_front()
+    shop_front()
     print("textures written to", os.path.abspath(OUT))
 
 

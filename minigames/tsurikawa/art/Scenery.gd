@@ -208,15 +208,31 @@ func _station(s_center: float, names: Dictionary, is_start: bool) -> void:
 		# station name boards (Japanese big, English small) facing the track
 		for bs in [s_center - 40.0, s_center + 6.0]:
 			_name_board(bs, side * 4.6, side, names)
-		# vending machines + benches
-		var vm := MeshKit.box(Vector3(0.9, 1.8, 0.7))
-		_put("vending", vm, MeshKit.mat(Color("e6e8ea"), 0.4), _frame(s_center - 20.0, side * 6.2, 2.0, PI / 2 * side))
-		var front := MeshKit.emissive(Color("bfe3ff"), 0.6)
-		MeshKit.add(self, MeshKit.box(Vector3(0.7, 1.1, 0.02)), front).global_transform = \
-			_frame(s_center - 20.0, side * 5.84, 2.2, -PI / 2 * side)
-		var bench := MeshKit.box(Vector3(1.6, 0.1, 0.45))
+		# shared station furniture (shared/art/StationProps.gd), all facing the track
+		var face: float = -side * PI / 2
+		_prop(StationProps.vending_machine(Color("2f9be0")), s_center - 20.5, side * 6.9, face)
+		_prop(StationProps.vending_machine(Color("d94a4a")), s_center - 19.4, side * 6.9, face)
 		for bs2 in [s_center - 30.0, s_center - 8.0]:
-			_put("bench", bench, MeshKit.mat(Color("2f7d58"), 0.8), _frame(bs2, side * 5.6, 1.55))
+			_prop(StationProps.bench(1.8), bs2, side * 6.45, face)
+			_prop(StationProps.bins(), bs2 + 1.9, side * 6.7, face)
+		# backlit ads along the back of the platform, between the furniture
+		var busy := [s_center - 40.0, s_center + 6.0, s_center - 20.0, s_center - 30.0, s_center - 28.1, s_center - 8.0, s_center - 6.1]
+		var a_s := s0 + 8.0
+		var ad_k := 0
+		while a_s < s1 - 5.0:
+			var free := true
+			for b in busy:
+				if absf(b - a_s) < 2.4:
+					free = false
+			if free:
+				_prop(StationProps.lightbox_ad(StationProps.ADS[(ad_k + int(s_center)) % StationProps.ADS.size()], 1.6, 0.8, 1.6),
+					a_s, side * 6.97, face)
+				ad_k += 1
+			a_s += 6.5
+		# clock under the canopy, timetable on a pillar
+		_prop(StationProps.clock(0.3), s_center - 14.0, side * 3.4, face, 3.78)
+		var pillar_s := s0 + 6.0 + 9.0 * roundf((s_center - 24.0 - s0 - 6.0) / 9.0)  # pillars stand every 9 m from s0 + 6
+		_prop(StationProps.timetable(), pillar_s, side * 4.47, face)
 		# people waiting at the departure station
 		if is_start:
 			for k in 3:
@@ -226,6 +242,12 @@ func _station(s_center: float, names: Dictionary, is_start: bool) -> void:
 				add_child(p)
 				p.global_transform = _frame(s_center - 35.0 + k * 9.0 + rng.randf() * 3.0, side * (3.4 + rng.randf()), 1.1,
 					side * PI / 2)
+
+
+## Place a shared prop (front = +Z) at track distance s, offset x, turned by yaw. y = platform top.
+func _prop(node: Node3D, s: float, x: float, yaw: float, y := 1.1) -> void:
+	add_child(node)
+	node.global_transform = _frame(s, x, y, yaw)
 
 
 func _name_board(s: float, x: float, side: float, names: Dictionary) -> void:

@@ -27,7 +27,11 @@ var _m_tiles: StandardMaterial3D
 var _m_wall: StandardMaterial3D
 var _m_ceil: StandardMaterial3D
 var _m_light: StandardMaterial3D
-var _poster_i := 0
+var _m_panel: StandardMaterial3D
+var _m_band: StandardMaterial3D
+var _rng := RandomNumberGenerator.new()
+var _reserved: Array = []  # [{side, a, b}] wall stretches kept free for special props
+var _exit_n := 0
 
 
 func build(p_level: KakekomiLevel) -> void:
@@ -35,9 +39,14 @@ func build(p_level: KakekomiLevel) -> void:
 	open_air = level.theme in ["morning", "river", "rain"]
 	_m_tiles = MeshKit.mat(Color.WHITE, 0.55 if not level.wet else 0.25, 0.0,
 		"res://assets/textures/station_tiles.png", Vector3(1, 1, 1) / 2.4, true)
-	_m_wall = MeshKit.mat(Color("f1efe9"), 0.8, 0.0, "res://assets/textures/wall.png", Vector3(1, 1, 1) / 1.6, true)
-	_m_ceil = MeshKit.mat(Color("d9dbdc"), 0.9)
-	_m_light = MeshKit.emissive(Color("fff8ea"), 2.2)
+	# shared art standard (docs/ASSET_GUIDE.md): tiled walls, enamel wainscot, the station's colour band
+	_m_wall = ArtStyle.surface("wall_tile", Color("f6f4ee"), 1.2, 0.45)
+	_m_panel = ArtStyle.surface("wall_panel", Color("f2f2ef") if level.theme != "rush" else Color("ece6dc"), 1.2, 0.5)
+	_m_band = ArtStyle.painted(ArtStyle.station_band(level.number))
+	_m_ceil = ArtStyle.surface("ceiling_panel", Color.WHITE, 1.2, 0.9)
+	_m_light = ArtStyle.light()
+	_rng.seed = 500 + level.number
+	_reserve_walls()
 	# split the course into pieces: segments, and plain corridor between them
 	var cuts: Array = []
 	var cursor := START
@@ -100,15 +109,33 @@ func _floor_label(text: String, s: float, x: float, color: Color, px := 0.012) -
 	return _label(text, Vector3(x, _y(s) + 0.02, -s), px, color, Vector3(-PI / 2, 0, 0))
 
 
-func _walls(s0: float, s1: float, y_lo: float, y_hi: float, left := true, right := true) -> void:
+func _walls(s0: float, s1: float, y_lo: float, y_hi: float, left := true, right := true, deco := true) -> void:
 	var len_ := s1 - s0
 	var h := y_hi - y_lo
 	for side in [-1.0, 1.0]:
 		if (side < 0.0 and not left) or (side > 0.0 and not right):
 			continue
 		_box(Vector3(0.2, h, len_), Vector3(side * (HALF_W + 0.1), y_lo + h * 0.5, -(s0 + s1) * 0.5), _m_wall)
+		if deco:
+			# enamel panels on the lower wall, with the station colour band on top
+			_box(Vector3(0.04, ArtStyle.WAINSCOT_H, len_), Vector3(side * (HALF_W - 0.02), y_lo + ArtStyle.WAINSCOT_H * 0.5,
+				-(s0 + s1) * 0.5), _m_panel)
+			_box(Vector3(0.05, ArtStyle.BAND_H, len_), Vector3(side * (HALF_W - 0.025), y_lo + ArtStyle.WAINSCOT_H + ArtStyle.BAND_H * 0.5,
+				-(s0 + s1) * 0.5), _m_band)
 		# skirting
 		_box(Vector3(0.03, 0.12, len_), Vector3(side * HALF_W, y_lo + 0.06, -(s0 + s1) * 0.5), MeshKit.mat(Color("8a8f95"), 0.6))
+
+
+## Wainscot + band following a slope (stairs, escalators).
+func _sloped_deco(s0: float, s1: float, y0: float, y1: float) -> void:
+	var len_ := sqrt(pow(s1 - s0, 2) + pow(y1 - y0, 2))
+	var ang := atan2(y1 - y0, s1 - s0)
+	var mid := Vector3(0, (y0 + y1) * 0.5, -(s0 + s1) * 0.5)
+	for side in [-1.0, 1.0]:
+		_box(Vector3(0.04, ArtStyle.WAINSCOT_H, len_), mid + Vector3(side * (HALF_W - 0.02), ArtStyle.WAINSCOT_H * 0.5, 0), _m_panel,
+			Vector3(ang, 0, 0))
+		_box(Vector3(0.05, ArtStyle.BAND_H, len_), mid + Vector3(side * (HALF_W - 0.025), ArtStyle.WAINSCOT_H + ArtStyle.BAND_H * 0.5, 0),
+			_m_band, Vector3(ang, 0, 0))
 
 
 func _ceiling(s0: float, s1: float, y: float) -> void:
@@ -120,22 +147,96 @@ func _ceiling(s0: float, s1: float, y: float) -> void:
 		s += 3.2
 
 
-func _poster(s: float, side: float, y: float) -> void:
-	var files := ["poster_manners", "ad_coffee", "poster_mountain", "ad_english", "poster_festival", "ad_onsen", "ad_ramen"]
-	var f: String = files[_poster_i % files.size()]
-	_poster_i += 1
-	var portrait := f.begins_with("poster")
-	var size := Vector3(0.03, 1.05, 0.7) if portrait else Vector3(0.03, 0.6, 1.2)
-	var tex := MeshKit.tex("res://assets/textures/%s.png" % f)
-	var mat := StandardMaterial3D.new()
-	mat.albedo_texture = tex
-	mat.roughness = 0.5
-	var q := QuadMesh.new()
-	q.size = Vector2(size.z, size.y)
-	var mi := MeshKit.add(self, q, mat, Vector3(side * (HALF_W - 0.005), y + 1.55, -s), Vector3(0, -side * PI / 2, 0))
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	# frame
-	_box(Vector3(0.02, size.y + 0.08, size.z + 0.08), Vector3(side * (HALF_W - 0.002), y + 1.55, -s), MeshKit.mat(Color("6b737a"), 0.4))
+# ------------------------------------------------------------------ dressing (shared StationProps)
+
+## Put a prop on a wall at distance s: side -1 = left wall, +1 = right wall. Faces the corridor.
+func _on_wall(prop: Node3D, s: float, side: float, y: float, inset := 0.04) -> Node3D:
+	prop.position = Vector3(side * (HALF_W - inset), y, -s)
+	prop.rotation.y = -side * PI / 2
+	add_child(prop)
+	return prop
+
+
+## Hang a prop from the ceiling (origin of hanging props = the mount point).
+func _hang(prop: Node3D, s: float, x: float, y_ceiling: float) -> Node3D:
+	prop.position = Vector3(x, y_ceiling, -s)
+	add_child(prop)
+	return prop
+
+
+const ADS := StationProps.ADS
+const POSTERS := StationProps.POSTERS
+var _ad_i := 0
+
+
+func _next_ad() -> String:
+	_ad_i += 1
+	return ADS[(_ad_i * 3 + level.number) % ADS.size()]
+
+
+func _is_reserved(side: float, s: float) -> bool:
+	for r in _reserved:
+		if r.side == side and s > r.a and s < r.b:
+			return true
+	return false
+
+
+## Keep wall stretches free where special props go (ticket machines, lockers...).
+func _reserve_walls() -> void:
+	for g in level.segments:
+		if g.kind == "gate":
+			_reserved.append({"side": 1.0, "a": g.s0 - 8.0, "b": g.s0 + 1.5})
+			_reserved.append({"side": -1.0, "a": g.s0 - 9.5, "b": g.s0 + 1.5})
+		elif g.kind == "branch":
+			_reserved.append({"side": -1.0, "a": g.s0 - 7.5, "b": g.s1 + 2.0})
+			_reserved.append({"side": 1.0, "a": g.s0 - 7.5, "b": g.s1 + 2.0})
+
+
+## A random (but repeatable) wall item: mostly backlit ads, sometimes station furniture.
+func _wall_item() -> Node3D:
+	var r := _rng.randf()
+	if r < 0.5:
+		return StationProps.lightbox_ad(_next_ad())
+	elif r < 0.62:
+		return StationProps.poster(POSTERS[_rng.randi() % POSTERS.size()])
+	elif r < 0.7:
+		return StationProps.bins()
+	elif r < 0.78:
+		return StationProps.extinguisher()
+	elif r < 0.84:
+		return StationProps.route_map()
+	elif r < 0.89:
+		return StationProps.aed()
+	elif r < 0.94:
+		return StationProps.vending_machine([Color("2f9be0"), Color("d94a4a"), Color("e9ecef")][_rng.randi() % 3])
+	return null
+
+
+## Ads and furniture along both walls of a flat stretch, speakers/cameras/exit signs on the ceiling.
+func _dress(s0: float, s1: float, y: float) -> void:
+	var s := s0 + 1.8
+	var k := 0
+	while s < s1 - 1.0:
+		for side in [-1.0, 1.0]:
+			var at := s + (0.0 if side < 0.0 else 1.7)
+			if at > s1 - 1.0 or _is_reserved(side, at):
+				continue
+			var item := _wall_item()
+			if item:
+				_on_wall(item, at, side, y)
+		if k % 3 == 1:
+			_hang(StationProps.speaker(), s + 0.8, -0.9 if k % 2 else 0.9, y + CEIL)
+		if k % 5 == 2:
+			var cam := _hang(StationProps.cctv(), s, 2.35 if k % 2 else -2.35, y + CEIL)
+			cam.rotation.y = 0.35 if k % 2 else -0.35
+		s += 3.4
+		k += 1
+	# a yellow exit sign in longer corridors, hung near the wall so the camera passes under it
+	if s1 - s0 > 14.0:
+		_exit_n += 1
+		var right := _exit_n % 2 == 1
+		_hang(StationProps.exit_sign(("出口 A%d  Exit A%d  →" if right else "←  出口 B%d  Exit B%d") % [_exit_n, _exit_n], 1.9),
+			s0 + (s1 - s0) * 0.45, 1.75 if right else -1.75, y + CEIL)
 
 
 # ------------------------------------------------------------------ pieces
@@ -147,10 +248,7 @@ func _corridor(s0: float, s1: float) -> void:
 	_box(Vector3(HALF_W * 2, 0.2, s1 - s0), Vector3(0, y - 0.1, -(s0 + s1) * 0.5), _m_tiles)
 	_walls(s0, s1, y, y + CEIL)
 	_ceiling(s0, s1, y)
-	var s := s0 + 3.0
-	while s < s1 - 1.0:
-		_poster(s, -1.0 if _poster_i % 2 == 0 else 1.0, y)
-		s += 6.5
+	_dress(s0, s1, y)
 
 
 func _outdoor(s0: float, s1: float) -> void:
@@ -172,8 +270,34 @@ func _outdoor(s0: float, s1: float) -> void:
 			var f := "res://assets/textures/facade_office.png" if rng.randf() < 0.6 else "res://assets/textures/facade_apartment.png"
 			_box(Vector3(6, h, w - 0.6), Vector3(side * (HALF_W + 5.5), y + h * 0.5, -(s + w * 0.5)),
 				MeshKit.mat(Color.WHITE, 0.9, 0.0, f, Vector3(0.18, 0.18, 0.18), true))
+			# shops on the ground floor, facing the street
+			var shop := StationProps.shop_front(w - 0.8)
+			shop.position = Vector3(side * (HALF_W + 2.5), y, -(s + w * 0.5))
+			shop.rotation.y = -side * PI / 2
+			add_child(shop)
 			s += 0.0
 		s += 9.0
+	# utility poles with their wires, vending machines on the pavement
+	var pole_s := s0 - 6.0
+	var prev_top := Vector3.ZERO
+	while pole_s < s1 - 1.0:
+		var pole := StationProps.utility_pole(9.0)
+		pole.position = Vector3(HALF_W + 1.2, y, -pole_s)
+		add_child(pole)
+		var top := Vector3(HALF_W + 1.2, y + 8.4, -pole_s)
+		if prev_top != Vector3.ZERO:
+			for dx in [-0.7, 0.0, 0.7]:
+				var a := prev_top + Vector3(dx, 0, 0)
+				var b := top + Vector3(dx, 0, 0)
+				var wire := MeshKit.add(self, MeshKit.box(Vector3(0.02, 0.02, a.distance_to(b))), ArtStyle.painted(Color("202428")),
+					(a + b) * 0.5 + Vector3(0, -0.25, 0))
+				wire.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		prev_top = top
+		pole_s += 14.0
+	var vm := StationProps.vending_machine(Color("d94a4a"))
+	vm.position = Vector3(-(HALF_W + 2.4), y, -(s0 + 6.0))
+	vm.rotation.y = PI / 2
+	add_child(vm)
 	# street lamps
 	s = s0 + 2.0
 	while s < s1:
@@ -220,6 +344,16 @@ func _gate(g: Dictionary) -> void:
 			Color("ff4d4d") if broken else Color("4be38a"), Vector3.ZERO, 12)
 	# overhead sign
 	_sign_board("改札口  Ticket Gates", Vector3(0, y + CEIL - 0.3, -(s0 - 3.0)), 4.2)
+	# ticket machines with the fare chart on the right, lockers and the route map on the left
+	_on_wall(StationProps.ticket_machines(3), s0 - 4.6, 1.0, y)
+	_on_wall(StationProps.lockers(), s0 - 7.8, -1.0, y)
+	_on_wall(StationProps.route_map(), s0 - 4.4, -1.0, y)
+	_on_wall(StationProps.extinguisher(), s0 - 1.6, -1.0, y)
+	_hang(StationProps.clock(0.2), s0 - 1.5, -2.15, y + CEIL)
+	# the station staff window next to the gates (right)
+	_box(Vector3(0.5, 1.0, 1.8), Vector3(HALF_W - 0.25, y + 0.5, -(s0 + 0.6)), ArtStyle.painted(Color("dfe3e6")))
+	_box(Vector3(0.04, 0.9, 1.6), Vector3(HALF_W - 0.5, y + 1.55, -(s0 + 0.6)), ArtStyle.glass_dark())
+	_label("窓口  Staff", Vector3(HALF_W - 0.52, y + 2.15, -(s0 + 0.6)), 0.0022, Color.WHITE, Vector3(0, -PI / 2, 0), 8)
 
 
 func _sign_board(text: String, pos: Vector3, width: float, bg := Color("1f2933"), fg := Color.WHITE) -> void:
@@ -246,7 +380,8 @@ func _stairs(g: Dictionary) -> void:
 		_box(Vector3(HALF_W * 2, 0.012, 0.05), Vector3(0, top + 0.006, -(sa + (0.03 if rise > 0.0 else depth - 0.03))), nose)
 	var ylo := minf(y0, y1)
 	var yhi := maxf(y0, y1)
-	_walls(s0, s1, ylo, yhi + CEIL)
+	_walls(s0, s1, ylo, yhi + CEIL, true, true, false)
+	_sloped_deco(s0, s1, y0, y1)
 	# sloped ceiling
 	var len_ := sqrt(pow(s1 - s0, 2) + rise * rise)
 	var ang := atan2(rise, s1 - s0)
@@ -288,7 +423,8 @@ func _escalator(g: Dictionary) -> void:
 	var yhi := maxf(y0, y1)
 	# floor/pit under everything, walls and sloped ceiling
 	_box(Vector3(HALF_W * 2, 0.2, s1 - s0), Vector3(0, ylo - 0.6, mid.z), MeshKit.mat(Color("3a3f45"), 0.9))
-	_walls(s0, s1, ylo - 0.6, yhi + CEIL)
+	_walls(s0, s1, ylo - 0.6, yhi + CEIL, true, true, false)
+	_sloped_deco(s0, s1, y0, y1)
 	_box(Vector3(HALF_W * 2 + 0.4, 0.12, len_), mid + Vector3(0, CEIL + 0.06, 0), _m_ceil, Vector3(ang, 0, 0))
 	var s := s0 + 1.0
 	while s < s1:
@@ -388,8 +524,15 @@ func _platform(g: Dictionary) -> void:
 		# low fence on the left edge
 		_box(Vector3(0.05, 1.1, len_), Vector3(-HALF_W - 0.02, y + 0.55, mid_z), MeshKit.mat(Color("9aa3ab"), 0.4, 0.6))
 		_scenery_left(s0, s1, y)
+		_platform_open(s0, s1, y)
 	else:
 		_walls(s0, s1, y, y + CEIL + 0.6, true, false)
+		# end wall behind the last car (otherwise you look into the void)
+		# (platform side only, and above the train, which runs on past the platform)
+		var x_a := -HALF_W - 0.2
+		var x_b := TRAIN_X0 - 0.05
+		_box(Vector3(x_b - x_a, CEIL + 0.6, 0.3), Vector3((x_a + x_b) * 0.5, y + (CEIL + 0.6) * 0.5, -(s1 + 0.15)), _m_wall)
+		_box(Vector3(8.0, 1.6, 0.3), Vector3(x_b + 4.0, y + CEIL + 0.6 - 0.8 + 0.4, -(s1 + 0.15)), _m_wall)
 		_box(Vector3(floor_w + 8, 0.12, len_), Vector3((EDGE_X - HALF_W) * 0.5 + 3, y + CEIL + 0.66, mid_z), _m_ceil)
 		# header wall where the platform ceiling meets the stairs/escalator above it
 		_box(Vector3(floor_w + 8, 8.0, 0.3), Vector3((EDGE_X - HALF_W) * 0.5 + 3, y + CEIL + 0.6 + 4.0, -s0 + 0.15), _m_ceil)
@@ -397,25 +540,89 @@ func _platform(g: Dictionary) -> void:
 		while s < s1:
 			for lx in [-1.25, 1.25]:
 				_box(Vector3(0.16, 0.05, 1.6), Vector3(lx, y + CEIL + 0.58, -s), _m_light)
-			if int(s) % 2 == 0:
-				_poster(s + 1.0, -1.0, y)
 			s += 3.4
+		_platform_wall(s0, s1, y)
 	# station name board (駅名標) on the left, benches, vending machine
 	_station_board(s0 + 7.0, y)
 	_station_board(s1 - 14.0, y)
-	var bench := MeshKit.mat(Color("2f7d58"), 0.8)
 	for bs in [s0 + 14.0, s0 + 30.0]:
 		if bs < s1 - 6.0:
-			_box(Vector3(0.45, 0.08, 1.6), Vector3(-HALF_W + 0.45, y + 0.45, -bs), bench)
-			_box(Vector3(0.06, 0.4, 1.6), Vector3(-HALF_W + 0.22, y + 0.7, -bs), bench)
-	var vm := Vector3(-HALF_W + 0.42, y + 0.95, -(s0 + 21.0))
-	_box(Vector3(0.7, 1.9, 1.0), vm, MeshKit.mat(Color("2f9be0"), 0.4))
-	_box(Vector3(0.02, 0.9, 0.8), vm + Vector3(0.36, 0.25, 0), MeshKit.emissive(Color("e8f6ff"), 0.8))
+			_on_wall(StationProps.bench(1.8), bs, -1.0, y, 0.1)
+			_on_wall(StationProps.bins(), bs + 1.8, -1.0, y, 0.1)
+	_on_wall(StationProps.vending_machine(Color("2f9be0")), s0 + 21.0, -1.0, y, 0.1)
+	_on_wall(StationProps.vending_machine(Color("d94a4a")), s0 + 22.1, -1.0, y, 0.1)
+	# hanging: platform number, clocks, speakers
+	var ceil_y := y + (CEIL + 0.6 if not open_air else CEIL + 0.3)
+	_hang(StationProps.platform_number(1, 0.4), s0 + 5.0, -2.0, ceil_y)
+	for cs in [s0 + 18.0, s0 + 46.0]:
+		if cs < s1 - 4.0:
+			_hang(StationProps.clock(0.35), cs, -2.15, ceil_y)
+	var sp := s0 + 9.0
+	while sp < s1 - 2.0:
+		_hang(StationProps.speaker(), sp, 0.6, ceil_y)
+		sp += 12.0
 	# departure board over the platform
 	var db := Vector3(0.0, y + CEIL - 0.3, -(s0 + 3.0))
 	_box(Vector3(2.8, 0.55, 0.1), db, MeshKit.mat(Color("15191d"), 0.5))
 	_label("%s  %s" % [tr(level.train_key), "渋谷 Shibuya" if level.number != 5 else "中央林間 Chuo-Rinkan"],
 		db + Vector3(0, 0, 0.06), 0.0028, UI.LED_ORANGE)
+
+
+## Underground platform: the long left wall gets ads, timetable, emergency buttons...
+## Where the platform's own furniture stands on the left side (name boards, benches, bins, machines).
+func _platform_busy(s0: float, s1: float, s: float, gap: float) -> bool:
+	for b in [s0 + 7.0, s1 - 14.0, s0 + 14.0, s0 + 15.8, s0 + 21.0, s0 + 22.1, s0 + 30.0, s0 + 31.8]:
+		if absf(b - s) < gap:
+			return true
+	return false
+
+
+func _platform_wall(s0: float, s1: float, y: float) -> void:
+	var s := s0 + 2.5
+	var k := 0
+	while s < s1 - 2.0:
+		if not _platform_busy(s0, s1, s, 1.6):
+			var item: Node3D
+			match k % 6:
+				1:
+					item = StationProps.timetable()
+				3:
+					item = StationProps.emergency_button()
+				5:
+					item = StationProps.extinguisher() if k % 12 == 5 else StationProps.poster(POSTERS[k % POSTERS.size()])
+				_:
+					item = StationProps.lightbox_ad(_next_ad(), 1.6, 0.8, 1.7)
+			_on_wall(item, s, -1.0, y)
+			k += 1
+		s += 2.6
+
+
+## Open-air platform: ads on the fence, timetable and emergency buttons on the canopy columns.
+func _platform_open(s0: float, s1: float, y: float) -> void:
+	var s := s0 + 2.0
+	var k := 0
+	while s < s1:
+		# columns are at x = -HALF_W + 0.4 (see _platform); face +X
+		if k % 3 == 1:
+			var tt := StationProps.timetable()
+			tt.position = Vector3(-HALF_W + 0.52, y, -s)
+			tt.rotation.y = PI / 2
+			add_child(tt)
+		elif k % 3 == 2:
+			var eb := StationProps.emergency_button()
+			eb.position = Vector3(-HALF_W + 0.52, y, -s)
+			eb.rotation.y = PI / 2
+			add_child(eb)
+		# a backlit ad standing on the fence between two columns
+		if s + 4.0 < s1 - 2.0 and not _platform_busy(s0, s1, s + 4.0, 2.0):
+			var ad := StationProps.lightbox_ad(_next_ad(), 1.6, 0.8, 1.55)
+			ad.position = Vector3(-HALF_W - 0.06, y, -(s + 4.0))
+			ad.rotation.y = PI / 2
+			add_child(ad)
+			for px in [-0.7, 0.7]:
+				_box(Vector3(0.06, 1.15, 0.06), Vector3(-HALF_W - 0.02, y + 0.6, -(s + 4.0 + px)), ArtStyle.painted(ArtStyle.STEEL_PAINT))
+		s += 8.0
+		k += 1
 
 
 func _station_board(s: float, y: float) -> void:
