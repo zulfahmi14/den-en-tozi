@@ -3,6 +3,7 @@
 Kumpulan mini games bertema kereta, terinspirasi dari perjalanan harian naik kereta Den-en-toshi ke kantor.
 
 - Engine: **Godot 4 (GDScript)**, target **Android** dulu, lalu iOS
+- Portrait, bisa dimainkan satu tangan; bahasa 日本語 / English
 - Aset: open source (CC0 diutamakan)
 - Suara: open source dan buatan sendiri
 
