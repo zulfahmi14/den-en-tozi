@@ -58,6 +58,7 @@ RESUME,Resume,つづける
 RETRY,Retry,もう一回
 RECALIBRATE,Recalibrate,角度をリセット
 QUIT,Quit,やめる
+EXIT_TO_MENU,Exit to menu,メニューへもどる
 RESULT_CLEAR,Arrived!,到着！
 RESULT_FAIL,You fell...,たおれた…
 RESULT_SORRY,Sorry!,すみません！

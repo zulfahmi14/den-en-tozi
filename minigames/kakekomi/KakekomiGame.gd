@@ -431,16 +431,39 @@ func _toggle_pause() -> void:
 		touch_ring.active = false
 		var card := _overlay_card()
 		var v: VBoxContainer = card.get_meta("col")
+		v.alignment = BoxContainer.ALIGNMENT_CENTER
 		v.add_child(UI.label(tr("PAUSE"), 48, UI.INK, true, HORIZONTAL_ALIGNMENT_CENTER))
 		v.add_child(UI.button(tr("RESUME"), _toggle_pause, "primary", 108))
 		v.add_child(UI.button(tr("RETRY"), func():
 			get_tree().paused = false
 			_goto_level(level.number), "secondary", 96))
-		v.add_child(UI.button(tr("QUIT"), _go_levels, "ghost", 80))
+		v.add_child(UI.button(tr("EXIT_TO_MENU"), _go_levels, "secondary", 96))
+		_guard_buttons(v)
 		AudioManager.set_loop_volume(-40.0, 1.0)
 	else:
 		_clear_overlay()
 		AudioManager.set_loop_volume(-6.0 if _hurry else -8.0, 1.12 if _hurry else 1.0)
+
+
+## Android back button: pause / resume while playing, otherwise back to the level list.
+func on_back() -> void:
+	if state == State.PLAYING:
+		_toggle_pause()
+	elif state != State.ENDING:
+		_go_levels()
+
+
+## The pause card appears under the thumb that tapped the pause button:
+## ignore taps for a moment so the same tap cannot hit "exit".
+func _guard_buttons(box: Control) -> void:
+	for b in box.get_children():
+		if b is Button:
+			b.disabled = true
+	get_tree().create_timer(0.35, true).timeout.connect(func():
+		if is_instance_valid(box):
+			for b in box.get_children():
+				if b is Button:
+					b.disabled = false)
 
 
 func _notification(what: int) -> void:

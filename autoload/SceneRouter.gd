@@ -58,6 +58,28 @@ func _layout(amount: float) -> void:
 	_right.visible = amount > 0.001
 
 
+## Android back button / Esc: the scene decides (pause a game, leave a menu).
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		back()
+
+
+func back() -> void:
+	if _busy:
+		return
+	var scene := get_tree().current_scene
+	if scene == null:
+		return
+	if scene.has_method("on_back"):
+		scene.on_back()
+		return
+	var path := scene.scene_file_path
+	if path.ends_with("Hub.tscn") or path.ends_with("Login.tscn") or path.ends_with("Boot.tscn"):
+		get_tree().quit()
+	else:
+		go("res://scenes/hub/Hub.tscn")
+
+
 func go(path: String, p: Dictionary = {}) -> void:
 	if _busy:
 		return

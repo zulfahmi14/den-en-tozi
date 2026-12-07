@@ -187,11 +187,14 @@ func _accessories() -> void:
 		MeshKit.add(head, MeshKit.box(Vector3(0.05, 0.03, 0.01)), MeshKit.mat(UI.YELLOW, 0.5), Vector3(0, 0.08, -0.105))
 	if opts.has("umbrella"):
 		umbrella = Node3D.new()
-		umbrella.position = Vector3(0.12, 0.45, -0.12)
+		umbrella.position = Vector3(0.22, 0.28, -0.2)
 		spine.add_child(umbrella)
-		MeshKit.add(umbrella, MeshKit.cyl(0.01, 0.01, 0.85), MeshKit.mat(Color("2b2f36"), 0.4), Vector3(0, 0.42, 0))
-		MeshKit.add(umbrella, MeshKit.cyl(0.02, 0.56, 0.24, 16), MeshKit.mat(opts.umbrella, 0.35),
-			Vector3(0, 0.88, 0))
+		MeshKit.add(umbrella, MeshKit.cyl(0.01, 0.01, 0.8), MeshKit.mat(Color("2b2f36"), 0.4), Vector3(0, 0.4, 0))
+		# canopy: wide rim at the bottom, narrow tip at the top (a cone opening downward)
+		var canopy: StandardMaterial3D = MeshKit.mat(opts.umbrella, 0.35).duplicate()
+		canopy.cull_mode = BaseMaterial3D.CULL_DISABLED
+		MeshKit.add(umbrella, MeshKit.cyl(0.56, 0.03, 0.22, 16), canopy, Vector3(0, 0.82, 0))
+		MeshKit.add(umbrella, MeshKit.cyl(0.012, 0.004, 0.08), MeshKit.mat(Color("2b2f36"), 0.4), Vector3(0, 0.97, 0))
 		shoulder_r.rotation = Vector3(0.75, 0, -0.1)
 		elbow_r.rotation = Vector3(1.1, 0, 0)
 	if bool(opts.get("cane", false)):

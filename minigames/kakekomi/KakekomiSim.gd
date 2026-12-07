@@ -101,7 +101,9 @@ func _init(p_level: KakekomiLevel) -> void:
 # ------------------------------------------------------------------ input
 
 func request_lane(dir: int) -> bool:
-	if finished or stagger > 0.0:
+	# changing lanes stays possible while staggered (that is how you get around
+	# a closed gate or a wall); only the forward speed is held at zero
+	if finished:
 		return false
 	var target := clampi(lane + dir, -1, 1)
 	if target == lane:
