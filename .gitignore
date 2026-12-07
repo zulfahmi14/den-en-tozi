@@ -5,3 +5,4 @@
 *.keystore
 export/
 __pycache__/
+!builds/*.apk
