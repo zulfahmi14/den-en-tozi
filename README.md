@@ -54,8 +54,11 @@ scenes/      boot, login (bahasa + profil), hub (kotak mini games), settings, cr
 minigames/tsurikawa/
              Levels.gd (5 level), BalanceModel (fisika), TrainMotion (goyangan kereta),
              TsurikawaSim (aturan 1 perjalanan), TrackView (view rel di depan),
-             TrainWorld + StickMan (3D), TsurikawaGame (HUD & alur), LevelSelect
+             TrainWorld (interior kereta 3D), TsurikawaGame (HUD & alur), LevelSelect
+minigames/tsurikawa/art/
+             Passenger (orang 3D bersendi), TrackPath (rute rel 3D dari kurva level),
+             Scenery (rel, stasiun, gedung, rumah, sungai, tiang listrik), MeshKit
 translations/strings.csv   semua teks en + ja
 tests/       run_tests.gd, smoke.gd
-tools/       gen_audio.py
+tools/       gen_audio.py, gen_textures.py (iklan, kain kursi, fasad gedung, dll.)
 ```

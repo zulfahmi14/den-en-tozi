@@ -37,6 +37,7 @@ var _hint_time := 0.0
 var _drag_start := Vector2.ZERO
 var _dragging := false
 var _paused := false
+var _vis_t := 0.0
 var _hud_root: Control
 
 
@@ -47,8 +48,10 @@ func _ready() -> void:
 	AudioManager.stop_music()
 	world = TrainWorld.new()
 	add_child(world)
-	world.build(level, GameState.avatar_colors())
+	world.build(level, GameState.avatar_colors(), sim.motion)
 	_build_hud()
+	track.attach(world)
+	world.set_next_station("次は %s\nNext  %s" % [level.to_station.get("ja", ""), level.to_station.get("en", "")])
 	_show_intro()
 
 
@@ -265,8 +268,10 @@ func _process(delta: float) -> void:
 	elif state in [State.INTRO, State.CALIBRATE]:
 		world.update_world(delta, Vector2.ZERO, 0.0, 0.0)
 		world.player.update_arms(0.0, false, delta)
+		world.player.set_lean(Vector2.ZERO)
 	elif state == State.FALLING:
-		world.update_world(delta, sim.last_push * 0.3, world.speed_factor(sim.t, level.duration), 0.0)
+		_vis_t += delta * 0.6
+		world.update_world(delta, sim.last_push * 0.3, _vis_t, 0.0)
 	_update_led(delta)
 
 
@@ -278,7 +283,8 @@ func _play_step(delta: float) -> void:
 	var push := sim.last_push
 	var speed := world.speed_factor(sim.t, level.duration)
 	var joint := sim.motion.joint_push(sim.t)
-	world.update_world(delta, push, speed, joint)
+	_vis_t = sim.t
+	world.update_world(delta, push, sim.t, joint)
 	world.player.set_lean(sim.model.theta)
 	world.player.update_arms(sim.model.danger(), sim.is_holding(), delta)
 	track.t = sim.t
