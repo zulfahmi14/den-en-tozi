@@ -146,6 +146,16 @@ func test_kakekomi() -> void:
 	check(sim2.gate_errors == 1, "KK: sprinting through a ticket gate = ピンポーン")
 	check(sim2.stagger > 0.0 and sim2.request_lane(-1 if sim2.lane >= 0 else 1),
 		"KK: you can still change lanes while staggered (step around the gate)")
+	var sim3 := KakekomiSim.new(L1)
+	sim3.s = float(L1.first("platform").s0) + 4.0
+	sim3.lane = 1
+	sim3.x = sim3.lane_x()
+	sim3.want_sprint = true
+	sim3.obs.clear()
+	for i in 60:
+		sim3.stamina = 1.0
+		sim3.step(1.0 / 60.0)
+	check(sim3.yellow == 1 and sim3.v > KakekomiSim.WALK + 1.0, "KK: you can still run on the yellow line (it only costs the manners star)")
 	var a := run_kk(KakekomiLevels.get_level(3), "good", 1)
 	var b := run_kk(KakekomiLevels.get_level(3), "good", 1)
 	check(a.arrival_t == b.arrival_t and a.bumps == b.bumps, "KK: runs are deterministic")

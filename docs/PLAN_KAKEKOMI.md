@@ -91,7 +91,7 @@
    - Sisi **kanan** = jalan/lari (cepat, tapi kadang ada orang berdiri yang harus disalip).
    - Pilihannya strategis: pulihkan stamina atau kejar waktu. (Aturan Kanto: berdiri di kiri.)
 4. **Peron (ホーム)**
-   - Garis kuning (点字ブロック) di jalur paling pinggir: berlari di atasnya → pengumuman "黄色い線の内側までお下がりください", −0.3 detik.
+   - Garis kuning (点字ブロック) di jalur paling pinggir: menginjaknya → pengumuman "黄色い線の内側までお下がりください" dan bintang Sopan hilang (tetap bisa lari, tidak diperlambat).
    - Kereta sudah menunggu di samping, dan pintu target diberi sorotan.
 5. **Pintu kereta (finale)**
    - Saat timer 0, pintu mulai menutup selama **2.5 detik** (celah menyempit, terlihat jelas).

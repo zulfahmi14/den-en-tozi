@@ -175,8 +175,6 @@ func _substep(dt: float) -> void:
 		target *= STAIRS_UP if float(seg.rise) > 0.0 else STAIRS_DOWN
 	elif kind == "escalator":
 		target = ESC_SPEED if on_stand else ESC_SPEED + target * 0.5
-	if _in_yellow:
-		target = minf(target, WALK)
 	if stagger > 0.0:
 		stagger -= dt
 		target = 0.0
