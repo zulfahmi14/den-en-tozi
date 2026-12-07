@@ -50,13 +50,13 @@
 
 | Aksi | Touch | Keyboard (PC/test) | Catatan |
 |---|---|---|---|
-| Sprint | Tahan jempol di zona bawah | Spasi / W | Menguras stamina |
+| Sprint | Tahan jempol di mana saja di layar | Spasi / Shift | Menguras stamina |
 | Jalan | Lepas jempol | (lepas) | Stamina pulih |
 | Ganti jalur | Geser jempol kiri/kanan ≥ 12% lebar layar (bisa sambil menahan) | A / D | Snap per jalur, 0.18 detik |
-| Lompat kecil | Swipe ke atas | S / ↑ | Melewati genangan, tas di lantai, kabel pel |
+| Lompat kecil | Swipe ke atas | W / ↑ | Melewati genangan dan tas di lantai |
 
 - Deadzone geser 12% supaya tidak terjadi ganti jalur tanpa sengaja saat menahan sprint.
-- Ada opsi **"Tap mode"** di Settings untuk aksesibilitas: tap kiri/kanan = ganti jalur, sprint otomatis aktif ketika stamina > 50%.
+- *(Belum dibuat)* Opsi **"Tap mode"** di Settings untuk aksesibilitas: tap kiri/kanan = ganti jalur, sprint otomatis aktif ketika stamina > 50%.
 
 ---
 
@@ -262,3 +262,18 @@ minigames/kakekomi/
 2. **Aturan eskalator**: Kanto (berdiri kiri) atau Kansai (berdiri kanan)? *Default: Kanto, sesuai Den-en-toshi.*
 3. **Endless mode** setelah 5 level (stasiun acak, skor jarak)? *Default: nanti saja, setelah 5 level.*
 4. **Nama**: "Kakekomi!" / 「かけこみ！」. *Default: dipakai.*
+
+---
+
+## 13. Status Implementasi
+
+K1–K6 sudah dibuat (versi 0.2.0):
+
+- **Logika**: `KakekomiSim` (lari/jalan, stamina, 3 jalur, lompat, tabrakan, gerbang IC, tangga, eskalator, cabang peron, garis kuning, pintu menutup 2.5 detik, bintang).
+- **Level**: `KakekomiLevels` berisi 5 stasiun. Batas waktu: Lv1 32 dtk (96 m), Lv2 34 dtk (108 m), Lv3 37 dtk (120 m), Lv4 38 dtk (124 m), Lv5 40 dtk (136 m).
+- **Bot**: `KakekomiBot` (good / casual / novice / sloppy / idle) dipakai di `tests/run_tests.gd`. Semua bot yang bermain bisa naik kereta, dan bot idle selalu tertinggal.
+- **3D**:
+  - `KakekomiStation`: jalan dengan hujan, koridor dengan poster, gerbang IC dengan palang, tangga dengan panah, eskalator dengan anak tangga bergerak, dinding cabang, peron dengan garis kuning, papan nama stasiun, dan kereta dengan pintu bergeser.
+  - `KakekomiWorld`: orang berjalan/berlari, payung, stroller, lansia dengan tongkat, petugas dengan troli, dan kamera kejar.
+- **Suara baru (sintetis)**: melodi keberangkatan orisinal, "pi" IC, "pinpon" gerbang, bel pintu menutup, langkah, lompat, keramaian stasiun, hujan.
+- **Belum**: Tap mode, endless mode.

@@ -156,6 +156,87 @@ def asphalt():
     save(img, "asphalt.png")
 
 
+# ------------------------------------------------------------------ station (Kakekomi!)
+
+def station_tiles():
+    """terrazzo floor tiles: 4x4 tiles of 0.6 m in one 2.4 m texture."""
+    img = Image.new("RGB", (256, 256), (206, 204, 198))
+    img = noise_overlay(img, 8, 21)
+    d = ImageDraw.Draw(img)
+    for _ in range(900):
+        x, y = rnd.randint(0, 255), rnd.randint(0, 255)
+        c = rnd.choice([(170, 166, 160), (226, 224, 220), (150, 148, 146), (190, 180, 170)])
+        d.ellipse([x, y, x + 1, y + 1], fill=c)
+    for i in range(5):
+        d.line([(i * 64, 0), (i * 64, 255)], fill=(176, 174, 170), width=2)
+        d.line([(0, i * 64), (255, i * 64)], fill=(176, 174, 170), width=2)
+    save(img, "station_tiles.png")
+
+
+def concrete():
+    img = Image.new("RGB", (256, 256), (176, 176, 172))
+    img = noise_overlay(img, 12, 23)
+    img = img.filter(ImageFilter.GaussianBlur(0.6))
+    d = ImageDraw.Draw(img)
+    d.line([(0, 0), (255, 0)], fill=(150, 150, 146), width=2)
+    save(img, "concrete.png")
+
+
+def tactile():
+    """yellow tactile paving: guiding bars (lengthwise)."""
+    img = Image.new("RGB", (128, 128), (236, 190, 40))
+    d = ImageDraw.Draw(img)
+    for i in range(4):
+        x = 10 + i * 30
+        d.rounded_rectangle([x, 6, x + 16, 122], radius=7, fill=(250, 208, 60), outline=(200, 156, 24))
+    d.line([(0, 0), (0, 127)], fill=(190, 150, 30), width=2)
+    save(img, "tactile.png")
+
+
+def escalator_steps():
+    img = Image.new("RGB", (128, 128), (70, 72, 76))
+    d = ImageDraw.Draw(img)
+    for x in range(0, 128, 6):
+        d.line([(x, 0), (x, 127)], fill=(52, 54, 58), width=2)
+    d.rectangle([0, 0, 127, 7], fill=(240, 196, 40))  # yellow step edge
+    d.rectangle([0, 0, 9, 127], fill=(240, 196, 40))
+    d.rectangle([118, 0, 127, 127], fill=(240, 196, 40))
+    save(img, "escalator_steps.png")
+
+
+def manners_poster():
+    """fictional manners poster: please don't rush onto trains."""
+    img = Image.new("RGB", (256, 384), (255, 250, 236))
+    d = ImageDraw.Draw(img)
+    d.rectangle([0, 0, 255, 70], fill=(30, 140, 90))
+    centered(d, (0, 0, 256, 70), "マナー", font(40), (255, 255, 255))
+    # running figure + closing doors
+    d.rectangle([40, 110, 110, 260], fill=(200, 206, 212), outline=(90, 96, 104), width=4)
+    d.rectangle([146, 110, 216, 260], fill=(200, 206, 212), outline=(90, 96, 104), width=4)
+    d.ellipse([112, 112, 142, 142], fill=(40, 48, 60))
+    d.line([(127, 142), (122, 200)], fill=(40, 48, 60), width=10)
+    d.line([(122, 200), (100, 240)], fill=(40, 48, 60), width=9)
+    d.line([(122, 200), (146, 236)], fill=(40, 48, 60), width=9)
+    d.line([(125, 160), (98, 178)], fill=(40, 48, 60), width=8)
+    d.line([(125, 160), (152, 150)], fill=(40, 48, 60), width=8)
+    d.ellipse([70, 100, 190, 220], outline=(217, 74, 74), width=10)
+    d.line([(88, 202), (172, 118)], fill=(217, 74, 74), width=10)
+    centered(d, (0, 275, 256, 325), "かけこみ乗車は", font(30), (40, 48, 60))
+    centered(d, (0, 322, 256, 372), "おやめください", font(30), (217, 74, 74))
+    save(img, "poster_manners.png")
+
+
+def travel_poster(name, bg, fg, big, small):
+    img = Image.new("RGB", (256, 384), bg)
+    d = ImageDraw.Draw(img)
+    for i in range(6):
+        y = 150 + i * 18
+        d.ellipse([20 - i * 6, y, 236 + i * 6, y + 140], outline=tuple(min(255, c + 30) for c in bg), width=3)
+    centered(d, (0, 30, 256, 110), big, font(44), fg)
+    centered(d, (0, 300, 256, 350), small, font(22, False), fg)
+    save(img, name)
+
+
 def main():
     for a in ADS:
         ad(*a)
@@ -170,6 +251,13 @@ def main():
     grass()
     ballast()
     asphalt()
+    station_tiles()
+    concrete()
+    tactile()
+    escalator_steps()
+    manners_poster()
+    travel_poster("poster_mountain.png", (60, 120, 170), (255, 255, 255), "夏の高原", "Highlands  特急で2時間")
+    travel_poster("poster_festival.png", (230, 120, 40), (255, 250, 230), "花火大会", "Fireworks  8/24  多摩川")
     print("textures written to", os.path.abspath(OUT))
 
 

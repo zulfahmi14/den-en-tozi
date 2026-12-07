@@ -21,4 +21,4 @@ jobs:
       - name: Unit + bot tests
         run: godot --headless -s tests/run_tests.gd
       - name: Smoke test (every screen, 3 levels)
-        run: timeout 300 godot --headless -s tests/smoke.gd
+        run: timeout 600 godot --headless -s tests/smoke.gd

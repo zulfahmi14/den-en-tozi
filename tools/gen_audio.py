@@ -265,6 +265,129 @@ def bgm_menu():
     return out
 
 
+# ------------------------------------------------------------------ Kakekomi!
+
+def step():
+    """soft shoe step on station tiles."""
+    n = int(0.12 * SR)
+    thump = lp(rng.standard_normal(n), 400) * exp_env(n, 0.018) * 3
+    scuff = bp(rng.standard_normal(n), 1500, 5000) * exp_env(n, 0.01) * 0.4
+    return thump + scuff
+
+
+def hop():
+    n = int(0.18 * SR)
+    t = np.arange(n) / SR
+    f = 380 + 900 * t / t[-1]
+    return np.sin(2 * np.pi * np.cumsum(f) / SR) * env_adsr(n, 0.005, 0.05, 0.6, 0.08) * 0.6
+
+
+def ic_ok():
+    """'pi': the IC card reader accepts."""
+    n = int(0.11 * SR)
+    t = np.arange(n) / SR
+    return np.sin(2 * np.pi * 2350 * t) * env_adsr(n, 0.003, 0.02, 0.9, 0.02)
+
+
+def ic_error():
+    """'pin-pon pin-pon': the gate closes (original tones)."""
+    out = np.zeros(int(1.0 * SR))
+    for i, (f, off) in enumerate(((1318.5, 0.0), (1046.5, 0.2), (1318.5, 0.45), (1046.5, 0.65))):
+        b = bell(f, 0.3, partials=((1, 1.0), (2.0, 0.2)), tau=0.25)
+        k = int(off * SR)
+        out[k:k + len(b)] += b[: len(out) - k]
+    return out
+
+
+def door_close():
+    """door chime (own two-tone pattern) + soft hiss."""
+    out = np.zeros(int(1.6 * SR))
+    for f, off in ((784.0, 0.0), (659.3, 0.28), (784.0, 0.56), (659.3, 0.84)):
+        b = bell(f, 0.45, tau=0.2)
+        k = int(off * SR)
+        out[k:k + len(b)] += 0.7 * b[: len(out) - k]
+    n = int(0.6 * SR)
+    hiss = bp(rng.standard_normal(n), 2500, 7000) * env_adsr(n, 0.05, 0.1, 0.5, 0.3) * 0.25
+    out[int(1.0 * SR):int(1.0 * SR) + n] += hiss
+    return out
+
+
+def melody_depart():
+    """original departure melody: bright 4 bars at 120 bpm (8 s), loops seamlessly."""
+    bpm = 120
+    beat = 60 / bpm
+    total = 16 * beat
+    n = int(total * SR)
+    out = np.zeros(n + SR * 2)
+    mel = [(72, .5), (76, .5), (79, .5), (84, .5), (83, .5), (79, .5), (76, .5), (79, .5),
+           (81, .5), (77, .5), (74, .5), (77, .5), (79, 1.0), (None, 1.0),
+           (72, .5), (76, .5), (79, .5), (84, .5), (86, .5), (84, .5), (81, .5), (79, .5),
+           (77, .5), (76, .5), (74, .5), (71, .5), (72, 1.5), (None, .5)]
+
+    def voice(f, d):
+        return bell(f, d + 0.3, partials=((1, 1.0), (2, 0.4), (3, 0.15), (4.2, 0.06)), tau=0.35) + \
+            0.25 * np.sin(2 * np.pi * f * t_axis(d + 0.3)) * env_adsr(int((d + 0.3) * SR), 0.01, 0.1, 0.5, 0.2)
+
+    pos = 0.0
+    for m, b in mel:
+        if m is not None:
+            x = voice(note(m), b * beat)
+            k = int(pos * SR)
+            out[k:k + len(x)] += x
+        pos += b * beat
+    # light chords underneath
+    for bar, ch in enumerate([[60, 64, 67], [65, 69, 72], [60, 64, 67], [67, 71, 74]]):
+        k = int(bar * 4 * beat * SR)
+        for c in ch:
+            t = t_axis(4 * beat)
+            x = (np.sin(2 * np.pi * note(c) * t) + 0.3 * np.sin(4 * np.pi * note(c) * t)) * \
+                env_adsr(len(t), 0.05, 0.4, 0.4, 0.4) * 0.12
+            out[k:k + len(x)] += x
+        for b in range(4):
+            x = step() * 0.15 if b % 2 else lp(rng.standard_normal(int(0.08 * SR)), 200) * exp_env(int(0.08 * SR), 0.02) * 0.6
+            kk = k + int(b * beat * SR)
+            out[kk:kk + len(x)] += x
+    tail = out[n:]
+    out = out[:n]
+    out[:len(tail)] += tail
+    return out
+
+
+def _seamless(x, loop_sec):
+    loop_n = int(loop_sec * SR)
+    fade_n = len(x) - loop_n
+    out = x[:loop_n].copy()
+    fade = np.linspace(0, 1, fade_n)
+    out[:fade_n] = x[:fade_n] * fade + x[loop_n:] * (1 - fade)
+    return out
+
+
+def station_loop(sec=10.0):
+    """crowd murmur + footsteps + a far, wordless PA hum."""
+    n = int((sec + 1.0) * SR)
+    t = np.arange(n) / SR
+    murmur = bp(rng.standard_normal(n), 250, 1800) * (0.6 + 0.4 * lp(np.abs(rng.standard_normal(n)), 3) * 4)
+    x = murmur * 0.8 + lp(rng.standard_normal(n), 120) * 1.5
+    for _ in range(int(sec * 5)):
+        k = rng.integers(0, n - SR // 4)
+        s = step() * rng.uniform(0.05, 0.2)
+        x[k:k + len(s)] += s
+    pa = np.sin(2 * np.pi * 220 * t) * 0.03 * (np.sin(2 * np.pi * 0.21 * t) > 0.6)
+    x += lp(pa, 600)
+    return _seamless(x, sec)
+
+
+def rain_loop(sec=8.0):
+    n = int((sec + 1.0) * SR)
+    x = hp(rng.standard_normal(n), 800) * 0.5 + bp(rng.standard_normal(n), 200, 900) * 0.6
+    drops = np.zeros(n)
+    for _ in range(int(sec * 60)):
+        k = rng.integers(0, n - 2000)
+        m = 600
+        drops[k:k + m] += bp(rng.standard_normal(m), 2000, 6000) * exp_env(m, 0.003) * rng.uniform(0.2, 0.8)
+    return _seamless(x + drops, sec)
+
+
 def main():
     save_wav("click.wav", click(), 0.5)
     save_wav("joint.wav", joint(), 0.8)
@@ -280,6 +403,14 @@ def main():
     save_wav("warning.wav", warning(), 0.5)
     save_ogg("train_loop.ogg", train_loop(), 0.6)
     save_ogg("bgm_menu.ogg", bgm_menu(), 0.7)
+    save_wav("step.wav", step(), 0.6)
+    save_wav("hop.wav", hop(), 0.5)
+    save_wav("ic_ok.wav", ic_ok(), 0.5)
+    save_wav("ic_error.wav", ic_error(), 0.55)
+    save_wav("door_close.wav", door_close(), 0.6)
+    save_ogg("melody_depart.ogg", melody_depart(), 0.7)
+    save_ogg("station_loop.ogg", station_loop(), 0.5)
+    save_ogg("rain_loop.ogg", rain_loop(), 0.55)
     print("audio written to", os.path.abspath(OUT))
 
 

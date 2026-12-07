@@ -6,17 +6,19 @@ Kumpulan mini games bertema kereta, terinspirasi dari perjalanan harian naik ker
 - **Portrait**, bisa dimainkan satu tangan; bahasa **日本語 / English**
 - Aset: open source (font OFL); model 3D, ikon, dan **semua suara dibuat sendiri** (lihat `assets/LICENSES.md`)
 
-Rencana lengkap ada di [`docs/PLAN.md`](docs/PLAN.md).
+Rencana lengkap ada di [`docs/PLAN.md`](docs/PLAN.md) dan [`docs/PLAN_KAKEKOMI.md`](docs/PLAN_KAKEKOMI.md).
 
 ## Mini games
 | # | Nama | Status |
 |---|------|--------|
 | 1 | **Tsurikawa! (つり革！)**: jaga keseimbangan di kereta yang bergoyang (sensor tilt), 5 level | ✅ Bisa dimainkan (perlu tuning rasa di HP asli) |
-| 2–4 | ??? | 🔒 Coming soon |
+| 2 | **Kakekomi! (かけこみ！)**: lari dari pintu masuk stasiun ke pintu kereta sebelum pintu tertutup (satu jempol), 5 level | ✅ Bisa dimainkan (perlu tuning rasa di HP asli) |
+| 3–4 | ??? | 🔒 Coming soon |
 
 ## Menjalankan
 
 Buka folder ini di **Godot 4.6** lalu tekan ▶ (F5). Di PC, kontrol tilt pakai keyboard: **A/D** atau **←/→** untuk miring kiri/kanan, **W/S** untuk maju/mundur (Lv4+), **Spasi** untuk berpegangan.
+Kakekomi! di PC: **Spasi/Shift** tahan = lari, **A/D** atau **←/→** = pindah jalur, **W/↑** = lompat.
 
 ### Test
 ```bash
@@ -58,7 +60,11 @@ minigames/tsurikawa/
 minigames/tsurikawa/art/
              Passenger (orang 3D bersendi), TrackPath (rute rel 3D dari kurva level),
              Scenery (rel, stasiun, gedung, rumah, sungai, tiang listrik), MeshKit
+minigames/kakekomi/
+             KakekomiLevels (5 stasiun), KakekomiSim (aturan: lari, stamina, tabrakan, gerbang,
+             pintu), KakekomiBot (pemain komputer untuk tes), KakekomiStation (stasiun 3D),
+             KakekomiWorld (orang, kamera), KakekomiGame (HUD, kontrol satu jempol), LevelSelect
 translations/strings.csv   semua teks en + ja
-tests/       run_tests.gd, smoke.gd
+tests/       run_tests.gd, smoke.gd, kk_tune.gd (tabel tuning Kakekomi)
 tools/       gen_audio.py, gen_textures.py (iklan, kain kursi, fasad gedung, dll.)
 ```

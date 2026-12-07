@@ -67,7 +67,7 @@ func _make_box(info: MiniGameInfo) -> Control:
 	v.add_theme_constant_override("separation", 6)
 	b.add_child(v)
 
-	var icon_kind := "lock" if info.locked else "strap"
+	var icon_kind := "lock" if info.locked else info.icon
 	var icon := DrawIcon.make(icon_kind, 130, info.color if not info.locked else Color("7d848c"))
 	icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(icon)

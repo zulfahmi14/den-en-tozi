@@ -16,6 +16,7 @@ func _initialize() -> void:
 	test_translations()
 	test_haptics()
 	test_track_preview_matches_events()
+	test_kakekomi()
 	print("\n%d checks, %d failures" % [checks, failures])
 	quit(1 if failures > 0 else 0)
 
@@ -93,6 +94,63 @@ func test_bots() -> void:
 		if n <= 4:
 			check(sloppy_cleared >= 4, "Lv%d must be clearable by a sloppy player" % n)
 		check(idle_fell == 5, "Lv%d must not be clearable without playing" % n)
+
+
+# ------------------------------------------------------------------ Kakekomi!
+
+static func run_kk(level: KakekomiLevel, kind: String, seed_value := 1) -> KakekomiSim:
+	var sim := KakekomiSim.new(level)
+	var bot := KakekomiBot.new(kind, seed_value)
+	var dt := 1.0 / 60.0
+	while not sim.finished:
+		bot.act(sim, dt)
+		sim.step(dt)
+	return sim
+
+
+func test_kakekomi() -> void:
+	print("kakekomi bots:")
+	for n in range(1, KakekomiLevels.COUNT + 1):
+		var L := KakekomiLevels.get_level(n)
+		# data sanity
+		var last := -INF
+		for g in L.segments:
+			check(g.s0 >= last and g.s1 > g.s0, "KK Lv%d segments sorted and non-empty" % n)
+			last = g.s0
+		var plat := L.first("platform")
+		check(not plat.is_empty() and plat.s0 < L.length and plat.s1 > L.length, "KK Lv%d: the door is on the platform" % n)
+		var res := {}
+		for kind in ["good", "casual", "novice", "sloppy", "idle"]:
+			var boarded := 0
+			var stars := 0
+			for sd in 5:
+				var sim := run_kk(L, kind, sd)
+				boarded += int(sim.boarded)
+				stars += sim.stars()
+			res[kind] = [boarded, stars / 5.0]
+		print("  Lv%d  good %d/5 (%.1f★)  casual %d/5 (%.1f★)  novice %d/5 (%.1f★)  sloppy %d/5 (%.1f★)  idle %d/5" % [
+			n, res.good[0], res.good[1], res.casual[0], res.casual[1], res.novice[0], res.novice[1],
+			res.sloppy[0], res.sloppy[1], res.idle[0]])
+		check(res.good[0] == 5 and res.good[1] >= 2.8, "KK Lv%d: a good player boards with (almost) 3 stars" % n)
+		check(res.casual[0] == 5, "KK Lv%d: a casual player boards" % n)
+		check(res.novice[0] >= (4 if n <= 3 else 3), "KK Lv%d: a first-time player can board" % n)
+		check(res.idle[0] == 0, "KK Lv%d: standing still misses the train" % n)
+		check(L.station.has("ja") and L.station.has("en"), "KK Lv%d station names" % n)
+	# rules
+	var L1 := KakekomiLevels.get_level(1)
+	var sim2 := KakekomiSim.new(L1)
+	sim2.want_sprint = true
+	while not sim2.finished and sim2.gate_errors == 0 and sim2.s < 40.0:
+		sim2.stamina = 1.0  # fresh legs
+		sim2.step(1.0 / 60.0)
+	check(sim2.gate_errors == 1, "KK: sprinting through a ticket gate = ピンポーン")
+	var a := run_kk(KakekomiLevels.get_level(3), "good", 1)
+	var b := run_kk(KakekomiLevels.get_level(3), "good", 1)
+	check(a.arrival_t == b.arrival_t and a.bumps == b.bumps, "KK: runs are deterministic")
+	var L3 := KakekomiLevels.get_level(3)
+	var esc := L3.first("escalator")
+	check(L3.blocked(0, esc.s0 + 1.0) and not L3.blocked(-1, esc.s0 + 1.0), "KK: escalator divider blocks lane 0 only")
+	check(is_equal_approx(L3.height_at(esc.s1 + 1.0), esc.rise), "KK: escalator climbs to the platform")
 
 
 # ------------------------------------------------------------------ unit
@@ -179,6 +237,9 @@ func test_translations() -> void:
 		var re := RegEx.create_from_string("tr\\(\"([A-Z0-9_]+)\"\\)")
 		for mt in re.search_all(src):
 			check(keys.has(mt.get_string(1)), "%s uses missing key %s" % [path, mt.get_string(1)])
+	for n in range(1, KakekomiLevels.COUNT + 1):
+		var K := KakekomiLevels.get_level(n)
+		check(keys.has(K.title_key) and keys.has(K.tip_key) and keys.has(K.train_key), "KK Lv%d keys" % n)
 	for n in range(1, TsurikawaLevels.COUNT + 1):
 		var L := TsurikawaLevels.get_level(n)
 		check(keys.has(L.title_key) and keys.has(L.tip_key) and keys.has(L.train_type_key), "Lv%d keys" % n)

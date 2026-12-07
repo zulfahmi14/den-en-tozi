@@ -7,6 +7,7 @@ extends Node3D
 ##   body: "man" | "woman"     suit: Color   shirt: Color   tie: Color   skin: Color   hair: Color
 ##   hair_style: "short" | "long" | "bald"   seated: bool   pose: "idle"|"phone"|"sleep"|"read"
 ##   backpack: bool   bag_color: Color   height: float (scale, ~0.94..1.06)
+##   umbrella: Color (open umbrella)   cap: Color (station staff)   cane: bool   stoop: float (bent back)
 
 const SKIN_TONES := [Color("f1cfae"), Color("e8bf98"), Color("d9a77f"), Color("f6dcc4")]
 const HAIR_TONES := [Color("1c1714"), Color("2a1f18"), Color("3b2a1e"), Color("5a5a5a"), Color("151515")]
@@ -27,6 +28,9 @@ var hip_r: Node3D
 var knee_l: Node3D
 var knee_r: Node3D
 var hand_r: Node3D
+var hand_l: Node3D
+var head: Node3D
+var umbrella: Node3D
 
 var _lean := Vector2.ZERO
 var _hold := 0.0
@@ -104,7 +108,7 @@ func build(p_opts: Dictionary) -> Passenger:
 	MeshKit.add(neck, MeshKit.cyl(0.05, 0.045, 0.1), m_skin, Vector3(0, 0.04, 0))
 	MeshKit.add(neck, MeshKit.loft([Vector4(-0.01, 0.07, 0.065, 0), Vector4(0.03, 0.065, 0.06, 0)], 12, false, false),
 		m_shirt, Vector3(0, 0.0, 0))  # shirt collar
-	var head := _joint(neck, Vector3(0, 0.15, -0.01))
+	head = _joint(neck, Vector3(0, 0.15, -0.01))
 	MeshKit.add(head, MeshKit.sphere(0.105, 20), m_skin, Vector3.ZERO, Vector3.ZERO, Vector3(0.93, 1.12, 1.0))
 	MeshKit.add(head, MeshKit.sphere(0.03, 8), m_skin, Vector3(0, -0.075, -0.035), Vector3.ZERO, Vector3(1.8, 1.0, 1.4))  # jaw
 	for sx in [-1.0, 1.0]:
@@ -126,6 +130,8 @@ func build(p_opts: Dictionary) -> Passenger:
 	elbow_l = shoulder_l.get_meta("elbow")
 	elbow_r = shoulder_r.get_meta("elbow")
 	hand_r = elbow_r.get_meta("hand")
+	hand_l = elbow_l.get_meta("hand")
+	_accessories()
 
 	if seated:
 		pelvis.position.y = 0.5
@@ -170,6 +176,53 @@ func _arm(side: float, m_sleeve: Material, m_skin: Material, m_cuff: Material) -
 	el.set_meta("hand", hand)
 	sh.set_meta("elbow", el)
 	return sh
+
+
+func _accessories() -> void:
+	if opts.has("cap"):
+		var mc := MeshKit.mat(opts.cap, 0.7)
+		MeshKit.add(head, MeshKit.cyl(0.112, 0.105, 0.07, 16), mc, Vector3(0, 0.075, 0.01))
+		MeshKit.add(head, MeshKit.cyl(0.07, 0.07, 0.012, 12), MeshKit.mat(Color("1b1f24"), 0.4),
+			Vector3(0, 0.05, -0.1), Vector3.ZERO, Vector3(1.3, 1.0, 1.0))
+		MeshKit.add(head, MeshKit.box(Vector3(0.05, 0.03, 0.01)), MeshKit.mat(UI.YELLOW, 0.5), Vector3(0, 0.08, -0.105))
+	if opts.has("umbrella"):
+		umbrella = Node3D.new()
+		umbrella.position = Vector3(0.12, 0.45, -0.12)
+		spine.add_child(umbrella)
+		MeshKit.add(umbrella, MeshKit.cyl(0.01, 0.01, 0.85), MeshKit.mat(Color("2b2f36"), 0.4), Vector3(0, 0.42, 0))
+		MeshKit.add(umbrella, MeshKit.cyl(0.02, 0.56, 0.24, 16), MeshKit.mat(opts.umbrella, 0.35),
+			Vector3(0, 0.88, 0))
+		shoulder_r.rotation = Vector3(0.75, 0, -0.1)
+		elbow_r.rotation = Vector3(1.1, 0, 0)
+	if bool(opts.get("cane", false)):
+		MeshKit.add(hand_l, MeshKit.cyl(0.012, 0.012, 0.85), MeshKit.mat(Color("5a3e2b"), 0.6), Vector3(0, -0.4, -0.05))
+	if opts.has("stoop"):
+		spine.rotation.x = -float(opts.stoop)
+		neck.rotation.x = float(opts.stoop) * 0.6
+
+
+## Walking / running: legs swing, arms swing opposite (unless busy), small bounce.
+## phase in radians, amount 0..1, run = longer strides, bent arms, leaning forward.
+func walk_cycle(phase: float, amount: float, run := false) -> void:
+	if seated or hip_l == null:
+		return
+	var sw := sin(phase)
+	var leg := amount * (0.85 if run else 0.45)
+	hip_l.rotation.x = sw * leg
+	hip_r.rotation.x = -sw * leg
+	knee_l.rotation.x = -(0.1 + maxf(0.0, cos(phase))) * leg * (1.5 if run else 0.9)
+	knee_r.rotation.x = -(0.1 + maxf(0.0, -cos(phase))) * leg * (1.5 if run else 0.9)
+	pelvis.position.y = 0.94 - absf(cos(phase)) * (0.05 if run else 0.02) * amount
+	if _pose == "idle" and umbrella == null:
+		var arm := amount * (0.75 if run else 0.35)
+		shoulder_l.rotation.x = -sw * arm
+		shoulder_r.rotation.x = sw * arm
+		elbow_l.rotation.x = lerpf(0.15, 1.35, amount if run else 0.2)
+		elbow_r.rotation.x = elbow_l.rotation.x
+	if run:
+		spine.rotation.x = -0.28 * amount
+	elif not opts.has("stoop"):
+		spine.rotation.x = 0.0
 
 
 func _apply_pose() -> void:
