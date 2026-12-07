@@ -2,14 +2,60 @@
 
 Kumpulan mini games bertema kereta, terinspirasi dari perjalanan harian naik kereta Den-en-toshi ke kantor.
 
-- Engine: **Godot 4 (GDScript)**, target **Android** dulu, lalu iOS
-- Portrait, bisa dimainkan satu tangan; bahasa 日本語 / English
-- Aset: open source (CC0 diutamakan)
-- Suara: open source dan buatan sendiri
+- Engine: **Godot 4.6 (GDScript)**, target **Android** dulu, lalu iOS
+- **Portrait**, bisa dimainkan satu tangan; bahasa **日本語 / English**
+- Aset: open source (font OFL); model 3D, ikon, dan **semua suara dibuat sendiri** (lihat `assets/LICENSES.md`)
 
 Rencana lengkap ada di [`docs/PLAN.md`](docs/PLAN.md).
 
 ## Mini games
 | # | Nama | Status |
 |---|------|--------|
-| 1 | **Tsurikawa!**: jaga keseimbangan di kereta yang bergoyang (sensor tilt) | 📝 Perencanaan |
+| 1 | **Tsurikawa! (つり革！)**: jaga keseimbangan di kereta yang bergoyang (sensor tilt), 5 level | ✅ Bisa dimainkan (perlu tuning rasa di HP asli) |
+| 2–4 | ??? | 🔒 Coming soon |
+
+## Menjalankan
+
+Buka folder ini di **Godot 4.6** lalu tekan ▶ (F5). Di PC, kontrol tilt pakai keyboard: **A/D** atau **←/→** untuk miring kiri/kanan, **W/S** untuk maju/mundur (Lv4+), **Spasi** untuk berpegangan.
+
+### Test
+```bash
+godot --headless --import
+```
+```bash
+godot --headless -s tests/run_tests.gd
+```
+```bash
+godot --headless -s tests/smoke.gd
+```
+`run_tests.gd` berisi unit test, **bot player** (pemain bagus harus bisa menang di setiap level, pemain yang diam harus jatuh), cek terjemahan JP/EN, dan cek getaran lembut. `smoke.gd` membuka semua layar dan memainkan 3 level.
+
+### Build APK (Android)
+Butuh export templates Godot 4.6.2, Android SDK (platform-tools, build-tools 35, platform 35), dan debug keystore yang diatur di Editor Settings → Export → Android.
+```bash
+godot --headless --export-debug "Android" export/den-en-tozi.apk
+```
+```bash
+adb install -r export/den-en-tozi.apk
+```
+
+### Suara
+Semua suara dibuat dari nol oleh script (butuh `numpy`, `scipy`, `ffmpeg`):
+```bash
+python3 tools/gen_audio.py
+```
+
+## Struktur
+```
+autoload/    GameState (profil, bahasa, progress), TiltInput (sensor + kalibrasi),
+             Haptics (getar lembut), AudioManager, SceneRouter (transisi pintu kereta)
+core/        UI (tema & komponen), DrawIcon (ikon vektor), MiniGameInfo
+scenes/      boot, login (bahasa + profil), hub (kotak mini games), settings, credits
+minigames/tsurikawa/
+             Levels.gd (5 level), BalanceModel (fisika), TrainMotion (goyangan kereta),
+             TsurikawaSim (aturan 1 perjalanan), TrackView (view rel di depan),
+             TrainWorld + StickMan (3D), TsurikawaGame (HUD & alur), LevelSelect
+translations/strings.csv   semua teks en + ja
+tests/       run_tests.gd, smoke.gd
+tools/       gen_audio.py
+```

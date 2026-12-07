@@ -1,0 +1,13 @@
+# Asset licenses
+
+Every asset in this game must be listed here and shown on the in-game Credits screen.
+
+| Asset | Path | Source | License |
+|---|---|---|---|
+| M PLUS Rounded 1c (Medium, ExtraBold) | `assets/fonts/MPLUSRounded1c-*.ttf` | Google Fonts / The M+ Project Authors | SIL OFL 1.1 (`OFL-MPLUSRounded1c.txt`) |
+| DotGothic16 | `assets/fonts/DotGothic16-Regular.ttf` | Google Fonts / Fontworks | SIL OFL 1.1 (`OFL-DotGothic16.txt`) |
+| All sound effects, station chimes, train ambience, menu music | `assets/audio/*` | Synthesized from scratch by `tools/gen_audio.py` (no samples) | Original work of this project |
+| 3D train car, stick men, scenery | built in code (`minigames/tsurikawa/TrainWorld.gd`, `StickMan.gd`) | Godot primitive meshes | Original work of this project |
+| Icons (app icon, game boxes, avatars) | `icon.svg`, `core/DrawIcon.gd` | Drawn in code / SVG | Original work of this project |
+
+Not used on purpose: railway company logos, real train liveries, real station melodies (copyrighted).

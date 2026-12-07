@@ -361,3 +361,31 @@ Agar Claude bisa build, test, dan export sendiri:
 2. Claude mengerjakan **M0 + M1**: proyek Godot, HUB kotak-kotak, profil lokal, CI APK.
 3. Claude mengerjakan **M2**: prototipe keseimbangan grey-box, lalu kirim APK.
 4. **Kamu tes di HP** → feedback → tuning → lanjut ke grafis 3D.
+
+---
+
+## 11. Status Implementasi (update terakhir)
+
+| Milestone | Status | Catatan |
+|---|---|---|
+| M0 Setup | ✅ | Godot 4.6.2, struktur folder, test headless, GitHub Actions (`.github/workflows/tests.yml`), preset export Android |
+| M1 Kerangka App | ✅ | Boot → Login (日本語/English + nama + avatar) → HUB kotak 2 kolom → Settings/Credits. Save di `user://save.cfg` |
+| M2 Prototipe Keseimbangan | ✅ | `BalanceModel` + `TrainMotion` + `TsurikawaSim` + `TiltInput`, di-tuning dengan bot |
+| M3 Dunia 2.5D | ✅ (versi 1) | Gerbong 3D dari primitif, stick man, tsurikawa berayun, pemandangan bergerak, **view rel depan versi 2D** di kaca kabin masinis |
+| M4 Sistem Level | ✅ | 5 level, event (tikungan, angin, senggolan, ekspres, rem, rem darurat), pegangan + stamina, bintang, unlock |
+| M5 Audio & Juice | ✅ (versi 1) | 14 suara disintesis sendiri, getar lembut, vignette merah, slow-mo saat jatuh, papan LED JP⇄EN |
+| M6 Polish & Rilis | ⏳ | APK debug sudah bisa dibuat. Berikutnya: **tes rasa di HP asli**, ikon launcher PNG, keystore rilis, AAB |
+
+**Penyesuaian dari rencana:**
+- Level didefinisikan di `Levels.gd` (kode), bukan file `.tres`, supaya lebih mudah di-tuning dan dibaca.
+- Test memakai runner sendiri (`tests/run_tests.gd`), bukan addon GUT, supaya tidak ada dependensi tambahan.
+- Bintang ke-3 = "tidak pernah masuk zona bahaya" (lebih jelas untuk pemain).
+
+**Hasil bot (5 seed per level):**
+pemain bagus menang di semua level; pemain sedang menang Lv1–4 dan 4/5 di Lv5; pemain asal-asalan hanya menang Lv1–2; pemain diam selalu jatuh.
+
+**Perlu dicek di HP asli:**
+1. Arah tilt: kalau miring kanan malah membuat badan ke kiri, aktifkan **Settings → Invert left/right** (lalu kabari supaya default-nya diganti).
+2. Sensitivitas dan sudut ±25° untuk miring penuh: apakah nyaman dengan satu tangan?
+3. Getaran mode "Soft": apakah masih terasa, atau terlalu lemah?
+4. Tingkat kesulitan Lv3–Lv5.
