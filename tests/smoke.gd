@@ -42,6 +42,11 @@ func _run() -> void:
 	var SceneRouter = root.get_node("SceneRouter")
 	_router = SceneRouter
 	GameState.profile.name = "Tozi"
+	if OS.get_environment("SMOKE_ONLY") == "kk":
+		await _kakekomi()
+		print("SMOKE OK" if errors == 0 else "SMOKE FAILED")
+		quit(0 if errors == 0 else 1)
+		return
 	for lang in ["ja", "en"]:
 		GameState.set_language(lang)
 		await _open("res://scenes/login/Login.tscn")
@@ -69,5 +74,48 @@ func _run() -> void:
 		await _wait(2.6)
 		await _shot("result_%d" % n)
 		TiltInput.touch_active = false
-	print("SMOKE OK")
-	quit(0)
+	await _kakekomi()
+	print("SMOKE OK" if errors == 0 else "SMOKE FAILED")
+	quit(0 if errors == 0 else 1)
+
+
+func _kakekomi() -> void:
+	# Kakekomi!: every level played to the end by a bot
+	await _open("res://scenes/hub/Hub.tscn")
+	await _shot("hub_kk")
+	await _open("res://minigames/kakekomi/LevelSelect.tscn")
+	await _shot("kk_levels")
+	for n in range(1, 6):
+		var game = await _open("res://minigames/kakekomi/KakekomiGame.tscn", {"level": n})
+		await _shot("kk_intro_%d" % n)
+		game.bot = KakekomiBot.new("good", 1)
+		game._countdown()
+		await _wait(3.3)
+		Engine.time_scale = 2.0
+		var marks := [8.0]
+		for g in game.level.segments:
+			if g.kind in ["gate", "branch"]:
+				marks.append(g.s0 - 5.0)
+			elif g.kind in ["stairs", "escalator"]:
+				marks.append(g.s0 + 3.0)
+			elif g.kind == "platform":
+				marks.append(g.s0 + 10.0)
+		marks.append(game.level.length - 6.0)
+		marks.sort()
+		var k := 0
+		var t0 := Time.get_ticks_msec()
+		while game.state != 4 and Time.get_ticks_msec() - t0 < 60000:  # 4 = RESULT
+			if k < marks.size() and game.sim.s >= marks[k]:
+				await _shot("kk_play_%d_%d" % [n, k])
+				k += 1
+			if game.state == 3 and k <= marks.size():  # ENDING
+				await _wait(0.5)
+				await _shot("kk_end_%d" % n)
+				k = marks.size() + 1
+			await process_frame
+		Engine.time_scale = 1.0
+		await _wait(1.6)
+		await _shot("kk_result_%d" % n)
+		if game.state != 4:
+			print("  FAIL: Kakekomi Lv%d never reached the result screen" % n)
+			errors += 1

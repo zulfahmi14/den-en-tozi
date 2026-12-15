@@ -14,17 +14,25 @@ const SFX := {
 	"bump": "res://assets/audio/bump.wav",
 	"warning": "res://assets/audio/warning.wav",
 	"clear": "res://assets/audio/clear.wav",
+	"step": "res://assets/audio/step.wav",
+	"hop": "res://assets/audio/hop.wav",
+	"ic_ok": "res://assets/audio/ic_ok.wav",
+	"ic_error": "res://assets/audio/ic_error.wav",
+	"door_close": "res://assets/audio/door_close.wav",
 }
 const MUSIC := {
 	"menu": "res://assets/audio/bgm_menu.ogg",
 }
 const LOOPS := {
 	"train": "res://assets/audio/train_loop.ogg",
+	"melody": "res://assets/audio/melody_depart.ogg",
+	"station": "res://assets/audio/station_loop.ogg",
+	"rain": "res://assets/audio/rain_loop.ogg",
 }
 
 var _sfx_players: Array[AudioStreamPlayer] = []
 var _music: AudioStreamPlayer
-var _loop: AudioStreamPlayer
+var _loops := {}  # channel -> AudioStreamPlayer (several loops can play together)
 var _cache := {}
 var _music_name := ""
 
@@ -41,9 +49,6 @@ func _ready() -> void:
 	_music = AudioStreamPlayer.new()
 	_music.bus = "Music"
 	add_child(_music)
-	_loop = AudioStreamPlayer.new()
-	_loop.bus = "SFX"
-	add_child(_loop)
 	apply_volumes()
 
 
@@ -98,21 +103,37 @@ func stop_music() -> void:
 	_music.stop()
 
 
-func play_loop(loop_name: String, volume_db := 0.0) -> void:
+func _loop_player(channel: String) -> AudioStreamPlayer:
+	if not _loops.has(channel):
+		var p := AudioStreamPlayer.new()
+		p.bus = "SFX"
+		add_child(p)
+		_loops[channel] = p
+	return _loops[channel]
+
+
+## Loops play on named channels ("main" by default), so e.g. a melody and ambience can overlap.
+func play_loop(loop_name: String, volume_db := 0.0, channel := "main") -> void:
 	var stream := _stream(LOOPS.get(loop_name, ""))
 	if stream == null:
 		return
 	if stream is AudioStreamOggVorbis:
 		stream.loop = true
-	_loop.stream = stream
-	_loop.volume_db = volume_db
-	_loop.play()
+	var p := _loop_player(channel)
+	p.stream = stream
+	p.volume_db = volume_db
+	p.pitch_scale = 1.0
+	p.play()
 
 
-func set_loop_volume(volume_db: float, pitch := 1.0) -> void:
-	_loop.volume_db = volume_db
-	_loop.pitch_scale = pitch
+func set_loop_volume(volume_db: float, pitch := 1.0, channel := "main") -> void:
+	var p := _loop_player(channel)
+	p.volume_db = volume_db
+	p.pitch_scale = pitch
 
 
-func stop_loop() -> void:
-	_loop.stop()
+## Stop one channel, or every loop when no channel is given.
+func stop_loop(channel := "") -> void:
+	for c in _loops:
+		if channel == "" or c == channel:
+			(_loops[c] as AudioStreamPlayer).stop()

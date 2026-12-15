@@ -9,10 +9,11 @@ extends Resource
 @export var color: Color = Color.WHITE
 @export var locked: bool = false
 @export var level_count: int = 0
+@export var icon: String = "strap"  # DrawIcon kind shown on the HUB box
 
 
 static func create(p_id: String, p_title: String, p_desc: String, p_scene: String,
-		p_color: Color, p_locked: bool, p_levels: int) -> MiniGameInfo:
+		p_color: Color, p_locked: bool, p_levels: int, p_icon := "strap") -> MiniGameInfo:
 	var info := MiniGameInfo.new()
 	info.id = p_id
 	info.title_key = p_title
@@ -21,4 +22,5 @@ static func create(p_id: String, p_title: String, p_desc: String, p_scene: Strin
 	info.color = p_color
 	info.locked = p_locked
 	info.level_count = p_levels
+	info.icon = p_icon
 	return info

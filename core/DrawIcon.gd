@@ -2,7 +2,7 @@ class_name DrawIcon
 extends Control
 ## Simple vector icons drawn in code (no image assets needed).
 
-@export_enum("stickman", "strap", "lock", "gear", "train") var kind := "stickman"
+@export_enum("stickman", "strap", "lock", "gear", "train", "door") var kind := "stickman"
 var main_color := Color("2f3b52")
 var accent_color := Color("d94a4a")
 var line_color := UI.INK
@@ -32,6 +32,8 @@ func _draw() -> void:
 			_gear(o, s)
 		"train":
 			_train(o, s)
+		"door":
+			_door(o, s)
 
 
 func _stickman(o: Vector2, s: float) -> void:
@@ -87,3 +89,25 @@ func _train(o: Vector2, s: float) -> void:
 	draw_circle(o + Vector2(s * 0.73, s * 0.66), s * 0.04, accent_color)
 	draw_line(o + Vector2(s * 0.25, s * 0.85), o + Vector2(s * 0.15, s * 0.95), UI.INK, s * 0.04)
 	draw_line(o + Vector2(s * 0.75, s * 0.85), o + Vector2(s * 0.85, s * 0.95), UI.INK, s * 0.04)
+
+
+func _door(o: Vector2, s: float) -> void:
+	## Closing train doors with someone squeezing in (Kakekomi!).
+	var steel := Color("dfe3e6")
+	var frame := Rect2(o + Vector2(s * 0.12, s * 0.08), Vector2(s * 0.76, s * 0.84))
+	draw_rect(frame, Color("5f6b76"))
+	draw_rect(Rect2(o + Vector2(s * 0.16, s * 0.12), Vector2(s * 0.27, s * 0.76)), steel)
+	draw_rect(Rect2(o + Vector2(s * 0.57, s * 0.12), Vector2(s * 0.27, s * 0.76)), steel)
+	for x in [0.2, 0.61]:
+		draw_rect(Rect2(o + Vector2(s * x, s * 0.2), Vector2(s * 0.19, s * 0.26)), Color("3a4d5e"))
+	# runner in the gap
+	var c := main_color
+	draw_circle(o + Vector2(s * 0.5, s * 0.3), s * 0.065, Color("f6d7b8"))
+	draw_line(o + Vector2(s * 0.5, s * 0.37), o + Vector2(s * 0.47, s * 0.6), c, s * 0.08, true)
+	draw_line(o + Vector2(s * 0.47, s * 0.6), o + Vector2(s * 0.38, s * 0.8), c, s * 0.06, true)
+	draw_line(o + Vector2(s * 0.47, s * 0.6), o + Vector2(s * 0.58, s * 0.78), c, s * 0.06, true)
+	draw_line(o + Vector2(s * 0.49, s * 0.43), o + Vector2(s * 0.62, s * 0.36), c, s * 0.05, true)
+	# motion lines
+	for k in 3:
+		var y := s * (0.42 + k * 0.1)
+		draw_line(o + Vector2(s * 0.02, y), o + Vector2(s * 0.1, y), accent_color, s * 0.03, true)
